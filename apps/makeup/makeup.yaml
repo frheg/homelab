@@ -130,7 +130,7 @@ spec:
   selector: { app: makeup-search }
   ports: [{ port: 80, targetPort: 8000 }]
 ---
-# In: Traefik only (after the basic-auth). Out: DNS and the one model gateway each namespace may use.
+# In: Traefik only (after the sign-in). Out: DNS and the one model gateway each namespace may use.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: makeup-search, namespace: makeup-demo }
@@ -185,7 +185,7 @@ metadata:
   name: makeup-search
   namespace: makeup-demo
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd,makeup-demo-slash@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd,makeup-demo-slash@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
@@ -201,7 +201,7 @@ metadata:
   name: makeup-search
   namespace: makeup
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd,makeup-slash@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd,makeup-slash@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

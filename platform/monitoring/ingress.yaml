@@ -1,11 +1,11 @@
-# Same basic-auth as the other UIs (middleware lives in platform-ui).
+# Same sign-in as the other pages (middleware lives in platform-ui, see services/uiauth).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: grafana
   namespace: monitoring
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
@@ -29,7 +29,7 @@ spec:
         - podSelector: {}
         - namespaceSelector: { matchLabels: { monitoring.kratos/access: "true" } }
 ---
-# Grafana is for Traefik (after the basic-auth) and for VictoriaMetrics scraping its metrics.
+# Grafana is for Traefik (after the sign-in) and for VictoriaMetrics scraping its metrics.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: allow-grafana-clients, namespace: monitoring }

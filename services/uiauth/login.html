@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in to kratos</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f5f2; --card: #fff; --ink: #1f1f1d; --muted: #6b6a66; --line: #dddbd5; --accent: #5f7a62; --bad: #a8442f; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #171716; --card: #21211f; --ink: #ecebe7; --muted: #a09e98; --line: #3a3936; --accent: #8fae92; --bad: #e07a63; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 system-ui, -apple-system, sans-serif; padding: 16px; }
+  form { width: 100%; max-width: 340px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 4px; }
+  p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 4px; }
+  input { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  button { width: 100%; margin-top: 20px; font: inherit; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  .bad { color: var(--bad); margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<form method="post" action="/_auth/login">
+  <h1>kratos</h1>
+  <p>Sign in to the homelab pages.</p>
+  <input type="hidden" name="next" value="{{.Next}}">
+  <label for="username">User</label>
+  <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required>
+  {{if .Failed}}<p class="bad">Wrong user or password.</p>{{end}}
+  {{if .Busy}}<p class="bad">Too many failed tries. Wait a few minutes.</p>{{end}}
+  <button type="submit">Sign in</button>
+</form>
+</body>
+</html>

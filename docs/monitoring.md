@@ -1,6 +1,6 @@
 # Monitoring
 
-Metrics, alerts and dashboards. Nothing here needs a login beyond the UI basic-auth.
+Metrics, alerts and dashboards. Nothing here needs a login beyond the UI sign-in.
 
 ## Pieces
 

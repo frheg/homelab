@@ -16,6 +16,11 @@ k3s starts at boot. Workloads start by themselves only for the GPU default (llm)
     http://kratos/grafana/       # dashboards (docs/monitoring.md)
     https://kratos.tail2124d4.ts.net:8443/          # the same pages over https (phones; Athena's live mode needs it)
     https://kratos.tail2124d4.ts.net:8443/athena/   # Athena
+    https://kratos.tail2124d4.ts.net:8443/_auth/logout   # sign out
+
+The pages under a path sign in on a form (services/uiauth), which password managers fill. Closing the browser
+signs you out, and a sign-in lasts at most 12 hours. The port-based UIs (http://kratos:84xx) still use basic-auth,
+with the same user and password.
 
 Tokens (read-only, or use headlamp-admin-token to change things):
 
@@ -146,7 +151,7 @@ afterwards. Do not start it by hand in between: gpuctl stops it again within sec
 ## The panel
 
 `/panel/` (services/panel) has the same operations as `gpuctl` and `profctl`, as buttons.
-It keeps no state and has no login of its own: Traefik asks for the basic-auth first,
+It keeps no state and has no login of its own: Traefik asks for the sign-in first,
 and only Traefik and the Homepage widget may reach the pod (NetworkPolicy).
 Changes are POST only and need an `X-Panel` header and a same-host Origin.
 "use <consumer>" is `gpuctl acquire` with a 30 minute lease, it returns at once and the

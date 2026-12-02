@@ -127,7 +127,7 @@ metadata:
   name: app
   namespace: hackathon
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd,hackathon-slash@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd,hackathon-slash@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

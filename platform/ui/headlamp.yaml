@@ -1,4 +1,4 @@
-# Cluster UI. Served under /headlamp behind the Traefik basic-auth middleware;
+# Cluster UI. Served under /headlamp behind the sign-in (platform-ui-login, see uiauth.yaml);
 # Headlamp itself additionally asks for a service-account token (headlamp-rbac.yaml).
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository

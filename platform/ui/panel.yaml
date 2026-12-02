@@ -1,5 +1,5 @@
 # Buttons for the GPU and the profiles at /panel/, see services/panel. Stateless: it
-# calls gpuctl and the Kubernetes API. Behind the same basic-auth as the rest of the UI.
+# calls gpuctl and the Kubernetes API. Behind the same sign-in as the rest of the UI.
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: panel, namespace: platform-ui }
@@ -62,7 +62,7 @@ spec:
   selector: { app: panel }
   ports: [{ port: 80, targetPort: 8080 }]
 ---
-# The panel has no login of its own: only Traefik (after basic-auth) and the
+# The panel has no login of its own: only Traefik (after the sign-in) and the
 # Homepage widget may reach it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -89,7 +89,7 @@ metadata:
   name: panel
   namespace: platform-ui
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd,platform-ui-strip-panel@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd,platform-ui-strip-panel@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

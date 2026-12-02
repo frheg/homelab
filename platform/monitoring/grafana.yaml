@@ -1,4 +1,4 @@
-# Dashboards at /grafana/, behind the same basic-auth as the rest of the UI (ingress.yaml).
+# Dashboards at /grafana/, behind the same sign-in as the rest of the UI (ingress.yaml).
 # No login of its own and no state: datasource and dashboards come from files in git.
 apiVersion: apps/v1
 kind: Deployment

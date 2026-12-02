@@ -9,6 +9,7 @@ resources:
   - homepage-rbac.yaml
   - service-uis.yaml
   - panel.yaml
+  - uiauth.yaml
   - ingress.yaml
 configMapGenerator:
   - name: homepage

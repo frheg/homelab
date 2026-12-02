@@ -1,5 +1,6 @@
 # Everything is reachable only on the tailnet (the host firewall trusts only
-# tailscale0). Basic-auth is the first gate; secret in basic-auth.sops.yaml.
+# tailscale0). Pages under a path sign in through platform-ui-login (uiauth.yaml); the port-based UIs keep
+# basic-auth. Both use the users in basic-auth.sops.yaml.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: basic-auth, namespace: platform-ui }
@@ -13,7 +14,7 @@ metadata:
   name: platform-ui
   namespace: platform-ui
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
@@ -41,7 +42,7 @@ metadata:
   name: home
   namespace: platform-ui
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd,platform-ui-home-redirect@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd,platform-ui-home-redirect@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

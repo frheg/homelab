@@ -1,6 +1,7 @@
 # Athena (github.com/frheg/athena): the personal assistant. Same images as the Docker version, configured by
 # environment only. On kratos it uses the platform's Postgres, SearXNG, llm gateways, gpuctl and VictoriaMetrics.
-#   http://kratos/athena/   behind the platform basic-auth; Traefik is the gate, so core runs without API_TOKEN
+#   http://kratos/athena/   behind the platform sign-in (platform-ui-login); Traefik is the gate, so core runs without
+#   API_TOKEN. Programs (athena-speaker, athena-live) send basic auth, which the sign-in also accepts.
 # Images are published with athena's scripts/publish. Policy and cluster actions: policy.yaml, cluster-actions.yaml.
 # Memory embeds with bge-m3 on llm-cpu and keeps vectors in Qdrant (falls back to word search when either is down).
 # Each pod may reach DNS and exactly what it needs (NetworkPolicies at the end).
@@ -45,7 +46,10 @@ spec:
             - { name: MEMORY_TOKEN, valueFrom: { secretKeyRef: { name: athena, key: TOKEN_MEMORY } } }
             - { name: FILES_URL, value: "http://files" }
             - { name: FILES_TOKEN, valueFrom: { secretKeyRef: { name: athena, key: TOKEN_FILES } } }
-            - { name: VISION_MODELS, value: "inkling-2-mini,qwen3.6-35b" } # the models started with --mmproj (platform/llm/models)
+            - { name: VISION_MODELS, value: "inkling-2-mini,inkling-2-mini-unsloth,qwen3.6-35b" } # the models started with --mmproj (platform/llm/models)
+            # the chat picks a reasoning effort per conversation for these (Inkling's template takes reasoning_effort);
+            # REASONING_DEFAULT is left at low
+            - { name: REASONING_MODELS, value: "inkling-2-mini,inkling-2-mini-long,inkling-2-mini-unsloth,inkling-2-mini-unsloth-long" }
             - { name: TTS_URL, value: "http://speech/v1" }
             - { name: TTS_TOKEN, valueFrom: { secretKeyRef: { name: athena, key: TOKEN_SPEECH } } }
             - { name: POSE_URL, value: "http://pose" }
@@ -571,7 +575,7 @@ spec:
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
       ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
 ---
-# In: Traefik (after basic-auth) to the UI and core. Out from core: the tool servers and the model gateways.
+# In: Traefik (after the sign-in) to the UI and core. Out from core: the tool servers and the model gateways.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: ui-and-core, namespace: athena }
@@ -688,7 +692,7 @@ metadata:
   name: athena
   namespace: athena
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd,athena-slash@kubernetescrd,athena-strip@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd,athena-slash@kubernetescrd,athena-strip@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

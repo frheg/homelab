@@ -4,7 +4,9 @@
 # llm-confidential has no UI link on purpose: it serves confidential prompts.
 - Athena:
     - Athena:
-        href: https://kratos.tail2124d4.ts.net:8443/athena/ # https: live mode needs the microphone, which browsers allow only on https
+        # relative, so it stays on the address the start page was opened on and the sign-in carries over; live mode
+        # needs the microphone (https only), so open the start page at https://kratos.<tailnet>.ts.net:8443/
+        href: /athena/
         description: Personal assistant. Chat, approvals, memory, jobs
         namespace: athena
         podSelector: app=core

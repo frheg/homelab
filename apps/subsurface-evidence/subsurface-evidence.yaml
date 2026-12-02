@@ -249,7 +249,7 @@ metadata:
   name: ui
   namespace: subsurface-evidence
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-basic-auth@kubernetescrd,subsurface-evidence-slash@kubernetescrd,subsurface-evidence-strip@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: platform-ui-login@kubernetescrd,subsurface-evidence-slash@kubernetescrd,subsurface-evidence-strip@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
