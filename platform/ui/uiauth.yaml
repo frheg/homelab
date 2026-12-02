@@ -18,7 +18,7 @@ spec:
         runAsUser: 65534
       containers:
         - name: uiauth
-          image: kratos:5000/uiauth@sha256:8a4fa792c4f401685112f26772aac8bf0b51f5149fa0827fa30d26398ccc2936 # scripts/push uiauth
+          image: kratos:5000/uiauth@sha256:6042a60bc65d52232509788d754489b9a56eb0726b47907a4e24f8b1f071db35 # scripts/push uiauth
           args:
             - -users=/etc/uiauth/users
             - -session=12h

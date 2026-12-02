@@ -105,8 +105,13 @@ func (a *Auth) check(w http.ResponseWriter, r *http.Request) {
 	// a page load goes to the form; an API call gets 401, as a redirect to HTML would only confuse it
 	method := r.Header.Get("X-Forwarded-Method")
 	if (method == "" || method == http.MethodGet) && strings.Contains(r.Header.Get("Accept"), "text/html") {
-		next := r.Header.Get("X-Forwarded-Uri")
-		http.Redirect(w, r, "/_auth/login?next="+url.QueryEscape(safeNext(next)), http.StatusFound)
+		// absolute: Traefik resolves a relative Location against uiauth's own address, which the browser cannot reach
+		form := &url.URL{Scheme: "http", Host: host, Path: "/_auth/login",
+			RawQuery: "next=" + url.QueryEscape(safeNext(r.Header.Get("X-Forwarded-Uri")))}
+		if a.secureHosts[host] || r.Header.Get("X-Forwarded-Proto") == "https" {
+			form.Scheme = "https"
+		}
+		http.Redirect(w, r, form.String(), http.StatusFound)
 		return
 	}
 	http.Error(w, "sign in at /_auth/login", http.StatusUnauthorized)

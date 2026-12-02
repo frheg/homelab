@@ -61,8 +61,14 @@ func TestSignInFlow(t *testing.T) {
 	a, now := newAuth(t)
 	// no cookie: a page load goes to the form, with the way back
 	w := serve(a, checkReq("/athena/?x=1", ""))
-	if w.Code != http.StatusFound || w.Header().Get("Location") != "/_auth/login?next="+url.QueryEscape("/athena/?x=1") {
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "https://"+host+"/_auth/login?next="+url.QueryEscape("/athena/?x=1") {
 		t.Fatalf("redirect: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	// plain http on another address stays http there
+	r := checkReq("/", "")
+	r.Header.Set("X-Forwarded-Host", "kratos")
+	if loc := serve(a, r).Header().Get("Location"); loc != "http://kratos/_auth/login?next=%2F" {
+		t.Fatalf("http redirect: %q", loc)
 	}
 	// the form is fillable by a password manager
 	body := serve(a, httptest.NewRequest("GET", "/_auth/login?next=/athena/", nil)).Body.String()
@@ -83,7 +89,7 @@ func TestSignInFlow(t *testing.T) {
 		t.Fatalf("signed in but refused: %d", w.Code)
 	}
 	// the cookie is for its own address only
-	r := checkReq("/", c.Value)
+	r = checkReq("/", c.Value)
 	r.Header.Set("X-Forwarded-Host", "kratos")
 	if w := serve(a, r); w.Code == http.StatusOK {
 		t.Error("cookie accepted on another host")
