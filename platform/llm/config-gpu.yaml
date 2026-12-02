@@ -3,12 +3,22 @@ healthCheckTimeout: 300
 logRequests: true
 models:
     inkling-2-mini:
-        description: 'Default: general-purpose, agentic tool use, sees images, 64k context, all on the GPU'
-        cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-UD-Q3_K_XL.gguf --mmproj /models/Inkling-2-Mini-mmproj-F16.gguf -ngl 999 --ctx-size 65536 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
+        description: 'Default: general-purpose, agentic tool use, sees images, 256k context, all on the GPU'
+        cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-Ora-2.6bpw.gguf --mmproj /models/mmproj-Inkling-2-Mini-BF16.gguf -ngl 999 --ctx-size 262144 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
     inkling-2-mini-long:
-        description: 'Long context: inkling-2-mini text only, 96k context, all on the GPU'
+        description: 'Long context: inkling-2-mini text only, 512k context (q4_0 KV), all on the GPU'
+        cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-Ora-2.6bpw.gguf -ngl 999 --ctx-size 524288 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
+        proxy: http://127.0.0.1:9999
+        ttl: 600
+    inkling-2-mini-unsloth:
+        description: 'Previous default: Unsloth UD-Q3_K_XL of inkling-2-mini, sees images, 64k context, all on the GPU'
+        cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-UD-Q3_K_XL.gguf --mmproj /models/Inkling-2-Mini-mmproj-F16.gguf -ngl 999 --ctx-size 65536 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
+        proxy: http://127.0.0.1:9999
+        ttl: 600
+    inkling-2-mini-unsloth-long:
+        description: 'Previous long context: Unsloth UD-Q3_K_XL of inkling-2-mini, text only, 96k context, all on the GPU'
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-UD-Q3_K_XL.gguf -ngl 999 --ctx-size 98304 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600

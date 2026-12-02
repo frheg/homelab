@@ -1,9 +1,12 @@
-# Profile of inkling-2-mini (see that file) without the image projector: the 640 MiB go to context.
-# 96k, ubatch 32: 15254 MiB. Recall found at 78k tokens; 35 tok/s at 78k, prefill 230 tok/s there.
+# Profile of inkling-2-mini (see that file) without the image projector, and with a q4_0 KV cache: the 640 MiB and the
+# halved KV go to context. 512k, ubatch 32: 15912 MiB idle, 15916 under load (of 16311), 57 tok/s short.
+# Recall: a code planted at 40% depth found in a 120k-token prompt; prefill 182 tok/s and generation 19.6 tok/s there.
+# Not tested deeper than that. Trained context is 1048576. q4_0 KV is lossier than q8_0 and slower at depth; use
+# inkling-2-mini (256k, q8_0) unless the prompt really needs more than 256k.
 runtime: gpu
 params: 26 # total, in billions
 confidential: true
-description: "Long context: inkling-2-mini text only, 96k context, all on the GPU"
+description: "Long context: inkling-2-mini text only, 512k context (q4_0 KV), all on the GPU"
 ttl: 600
 cmd: >-
-  /app/llama-server --port 9999 -m /models/Inkling-2-Mini-UD-Q3_K_XL.gguf -ngl 999 --ctx-size 98304 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
+  /app/llama-server --port 9999 -m /models/Inkling-2-Mini-Ora-2.6bpw.gguf -ngl 999 --ctx-size 524288 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
