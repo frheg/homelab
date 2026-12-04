@@ -32,7 +32,7 @@ spec:
         runAsUser: 65534
       containers:
         - name: llama-swap
-          image: kratos:5000/llama-swap@sha256:01d2c5008b3f56bb941637b684bc592ca893beb1c1958622951ae29662314959 # v275 on llama.cpp b12619, built here (services/llama-swap)
+          image: kratos:5000/llama-swap@sha256:5d6d98694c083207842b6f89e7ae4d439ec9723d8b50b2a431fa4153cf796c70 # v275 on llama.cpp b12974, built here (services/llama-swap)
           args: ["-config", "/app/config.yaml", "-listen", ":8080"]
           env:
             - { name: HOME, value: /tmp }
@@ -40,8 +40,11 @@ spec:
           readinessProbe:
             httpGet: { path: /health, port: 8080 }
           resources:
-            requests: { cpu: "2", memory: 4Gi }
-            limits: { memory: 24Gi, nvidia.com/gpu-0: "1" }
+            # qwen4-35b keeps ~13G of experts in RAM plus its n-gram table in page cache (up to 11.5G, reclaimable).
+            # Below the ~26G all pods share (docs/monitoring.md); the request is what a big model really holds, so
+            # eviction under memory pressure takes pods further over their request first.
+            requests: { cpu: "2", memory: 14Gi }
+            limits: { memory: 25Gi, nvidia.com/gpu-0: "1" }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

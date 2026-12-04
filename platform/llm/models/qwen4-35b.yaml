@@ -1,0 +1,25 @@
+# Qwen4-35B-A3B (Qwen, Apache 2.0, 2026-12-03): MoE, 35B total, 3B active, sees images, native 1M context. Hybrid:
+# 30 Gated DeltaNet layers (fixed state, ~63 MB) and 10 Qwen Sparse Attention layers (2 KV heads of 256, an indexer
+# that picks 2048 tokens), plus a 20B n-gram table (per_layer_token_embd) and an MTP head.
+# Unsloth UD-IQ4_XS from unsloth/Qwen4-35B-A3B-GGUF (file 1 sha256 513d029c..., the n-gram table as file 2, IQ4_NL,
+# 10.7 GiB, sha256 419b9385...), mmproj BF16 (sha256 db3ccef7...). Needs llama.cpp b12969 or later (PR 33626).
+# The n-gram table stays off the GPU (-ot per_layer_token_embd=CPU), read from disk on demand: 16 rows of 128 values per
+# token, so it costs next to nothing; page cache keeps the hot part. 25 of 41 expert layers in RAM (0.41 GiB each).
+# Measured 2026-12-04 on the 5060 Ti, q4_0 KV (~7.7 MiB per 1k tokens), 25 GiB memory cap:
+#   512k + vision, n-cpu-moe 25, ubatch 512: 15348 MiB idle, 15498 peak with an image; 48 tok/s short, 43 with an image.
+#   n-cpu-moe 23 starts but an image request then runs the GPU out of memory (cublas), so 25.
+#   Recall: a code at 40% depth found at 232k (256k ctx: prefill 724 tok/s, generation 9 tok/s there) and at 477k
+#   (512k ctx: prefill 331 tok/s, 24 min to fill; generation 4.7 tok/s there). Generation halves as the context doubles.
+#   The compute buffer grows with ubatch x context (indexer scores): ubatch 1024 at 512k needs 3 GiB, so 512.
+#   1M (n-cpu-moe 34, ubatch 256) starts, 42 tok/s short; dropped for 512k, filling it would take over an hour.
+#   MTP (--spec-type draft-mtp) does not fit at 512k: its draft context needs ~2 GiB more VRAM, even with q4_0 draft KV.
+# Reasoning: the template takes only off, low, high, xhigh (default high); off also needs enable_thinking=false, since
+# llama-server sends enable_thinking=true by default (Athena does both, see REASONING_MODELS in apps/athena).
+# Sampling as the model card (thinking): temp 1.0, top-p 0.95, top-k 20, min-p 0.
+runtime: gpu
+params: 35 # total, in billions (without the 20B n-gram table and the MTP head)
+confidential: true # also served by llm-confidential (the Makeup Search assistant on real Odfjell data)
+description: "Default: general-purpose, agentic tool use, sees images, 512k context (q4_0 KV), experts partly in RAM"
+ttl: 600
+cmd: >-
+  /app/llama-server --port 9999 -m /models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf -ot per_layer_token_embd=CPU -ngl 999 --n-cpu-moe 25 --ctx-size 524288 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0

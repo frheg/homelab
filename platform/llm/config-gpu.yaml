@@ -3,7 +3,7 @@ healthCheckTimeout: 300
 logRequests: true
 models:
     inkling-2-mini:
-        description: 'Default: general-purpose, agentic tool use, sees images, 256k context, all on the GPU'
+        description: General-purpose (the default before qwen4-35b), agentic tool use, sees images, 256k context, all on the GPU
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-Ora-2.6bpw.gguf --mmproj /models/mmproj-Inkling-2-Mini-BF16.gguf -ngl 999 --ctx-size 262144 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
@@ -95,5 +95,10 @@ models:
     qwen3.8-27b-q3:
         description: 'EXPERIMENTAL: Q3_K_XL of qwen3.8-27b, all on GPU, long context, low reasoning effort'
         cmd: /app/llama-server --port 9999 -m /models/Qwen3.8-27B-UD-Q3_K_XL.gguf -ngl 999 --ctx-size 98304 --ubatch-size 256 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --spec-type draft-mtp --spec-draft-n-max 2 --parallel 1 --reasoning-effort low
+        proxy: http://127.0.0.1:9999
+        ttl: 600
+    qwen4-35b:
+        description: 'Default: general-purpose, agentic tool use, sees images, 512k context (q4_0 KV), experts partly in RAM'
+        cmd: /app/llama-server --port 9999 -m /models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf -ot per_layer_token_embd=CPU -ngl 999 --n-cpu-moe 25 --ctx-size 524288 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600

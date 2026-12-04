@@ -4,8 +4,8 @@ The GPU gateway image (`platform/llm`): llama-swap on a llama.cpp built here. Us
 `ghcr.io/mostlygeek/llama-swap:cuda` image lags a llama.cpp fix a model needs; when upstream catches up, mirror theirs
 again (`scripts/mirror`) and drop this.
 
-Current: llama-swap v275 on llama.cpp b12619 (commit c622f62, has PR 32704 for Inkling 2), CUDA 12.8, sm_120 only
-(the RTX 5060 Ti), built 2026-11-22.
+Current: llama-swap v275 on llama.cpp b12974 (commit 72a780e, has PR 33626 for Qwen4 and PR 32704 for Inkling 2), CUDA 12.8, sm_120 only
+(the RTX 5060 Ti), built 2026-12-04.
 
 Language: Dockerfile only; llama.cpp is built by its own `.devops/cuda.Dockerfile`.
 

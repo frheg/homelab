@@ -17,3 +17,8 @@ configMapGenerator:
     namespace: llm-confidential
     files:
       - config.yaml=config-confidential.yaml
+# memory-pressure priority, see platform/priority
+patches:
+  - target: { kind: Deployment }
+    patch: |-
+      - { op: add, path: /spec/template/spec/priorityClassName, value: kratos-essential }
