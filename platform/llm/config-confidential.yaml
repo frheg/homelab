@@ -9,28 +9,40 @@ models:
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-Ora-2.6bpw.gguf --mmproj /models/mmproj-Inkling-2-Mini-BF16.gguf -ngl 999 --ctx-size 262144 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 262144
     inkling-2-mini-long:
         description: 'Long context: inkling-2-mini text only, 512k context (q4_0 KV), all on the GPU'
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-Ora-2.6bpw.gguf -ngl 999 --ctx-size 524288 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 524288
     inkling-2-mini-unsloth:
         description: 'Previous default: Unsloth UD-Q3_K_XL of inkling-2-mini, sees images, 64k context, all on the GPU'
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-UD-Q3_K_XL.gguf --mmproj /models/Inkling-2-Mini-mmproj-F16.gguf -ngl 999 --ctx-size 65536 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 65536
     inkling-2-mini-unsloth-long:
         description: 'Previous long context: Unsloth UD-Q3_K_XL of inkling-2-mini, text only, 96k context, all on the GPU'
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-UD-Q3_K_XL.gguf -ngl 999 --ctx-size 98304 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 98304
     qwen3.6-35b:
         description: General-purpose (the default before inkling-2-mini), agentic tool use, sees images, MTP speculative decode
         cmd: /app/llama-server --port 9999 -m /models/Qwen3.6-35B-A3B-MTP-UD-Q4_K_XL.gguf --mmproj /models/Qwen3.6-35B-A3B-mmproj-F16.gguf -ngl 999 --n-cpu-moe 20 --ctx-size 65536 --batch-size 2048 --ubatch-size 1024 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --spec-type draft-mtp --spec-draft-n-max 2 --parallel 1
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 65536
     qwen4-35b:
         description: 'Default: general-purpose, agentic tool use, sees images, 512k context (q4_0 KV), experts partly in RAM'
         cmd: /app/llama-server --port 9999 -m /models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf -ot per_layer_token_embd=CPU -ngl 999 --n-cpu-moe 25 --ctx-size 524288 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 524288

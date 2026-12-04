@@ -110,3 +110,22 @@ func TestConfidentialModelsGetAGatewayThatKeepsNothing(t *testing.T) {
 		t.Fatalf("confidential cpu model passed: %v", bad)
 	}
 }
+
+func TestContextLengthIsPublished(t *testing.T) {
+	for cmd, want := range map[string]int{
+		"/app/llama-server --port 9999 -m /models/a.gguf --ctx-size 524288 --parallel 1": 524288,
+		"/app/llama-server --port 9999 -m /models/a.gguf -c 65536 -np 4":                 16384,
+		"/app/llama-server --port 9999 -m /models/a.gguf -c 65536 -np 4 --kv-unified":    65536,
+		"/app/llama-server --port 9999 -m /models/a.gguf":                                0,
+	} {
+		if got := contextLength(cmd); got != want {
+			t.Errorf("%s: %d, want %d", cmd, got, want)
+		}
+	}
+	d := t.TempDir()
+	write(t, d, "big", strings.Replace(gpuModel, "-ngl 999", "-ngl 999 --ctx-size 131072", 1))
+	out, _, _ := build(d)
+	if !strings.Contains(string(out["config-gpu.yaml"]), "context_length: 131072") {
+		t.Errorf("no context_length:\n%s", out["config-gpu.yaml"])
+	}
+}

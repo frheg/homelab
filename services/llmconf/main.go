@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -33,10 +34,11 @@ type model struct {
 }
 
 type entry struct {
-	Description string `yaml:"description"`
-	Cmd         string `yaml:"cmd"`
-	Proxy       string `yaml:"proxy"`
-	TTL         int    `yaml:"ttl"`
+	Description string         `yaml:"description"`
+	Cmd         string         `yaml:"cmd"`
+	Proxy       string         `yaml:"proxy"`
+	TTL         int            `yaml:"ttl"`
+	Metadata    map[string]any `yaml:"metadata,omitempty"` // llama-swap lists it in /v1/models, under meta.llamaswap
 }
 
 type config struct {
@@ -96,6 +98,35 @@ func validate(name string, m model) []string {
 	return bad
 }
 
+// contextLength is the context one request gets: --ctx-size, split between the slots when --parallel sets more than
+// one (unless --kv-unified shares it). 0 when the command does not set it.
+func contextLength(cmd string) int {
+	f := strings.Fields(cmd)
+	ctx, slots, unified := 0, 1, false
+	for i, a := range f {
+		if a == "--kv-unified" || a == "-kvu" {
+			unified = true
+		}
+		if i+1 == len(f) {
+			break
+		}
+		n, err := strconv.Atoi(f[i+1])
+		if err != nil {
+			continue
+		}
+		switch a {
+		case "--ctx-size", "-c":
+			ctx = n
+		case "--parallel", "-np":
+			slots = n
+		}
+	}
+	if slots > 1 && !unified {
+		return ctx / slots
+	}
+	return ctx
+}
+
 // build returns the generated files, keyed by file name, and any problems.
 func build(dir string) (map[string][]byte, []string, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "models", "*.yaml"))
@@ -134,6 +165,9 @@ func build(dir string) (map[string][]byte, []string, error) {
 			Cmd:         strings.Join(strings.Fields(m.Cmd), " "),
 			Proxy:       "http://127.0.0.1:9999",
 			TTL:         m.TTL,
+		}
+		if n := contextLength(e.Cmd); n > 0 {
+			e.Metadata = map[string]any{"context_length": n} // clients size their prompts by it (Athena compacts)
 		}
 		cfgs[m.Runtime].Models[name] = e
 		if m.Confidential {

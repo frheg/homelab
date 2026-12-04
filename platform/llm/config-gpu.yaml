@@ -7,98 +7,75 @@ models:
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-Ora-2.6bpw.gguf --mmproj /models/mmproj-Inkling-2-Mini-BF16.gguf -ngl 999 --ctx-size 262144 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 262144
     inkling-2-mini-long:
         description: 'Long context: inkling-2-mini text only, 512k context (q4_0 KV), all on the GPU'
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-Ora-2.6bpw.gguf -ngl 999 --ctx-size 524288 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 524288
     inkling-2-mini-unsloth:
         description: 'Previous default: Unsloth UD-Q3_K_XL of inkling-2-mini, sees images, 64k context, all on the GPU'
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-UD-Q3_K_XL.gguf --mmproj /models/Inkling-2-Mini-mmproj-F16.gguf -ngl 999 --ctx-size 65536 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 65536
     inkling-2-mini-unsloth-long:
         description: 'Previous long context: Unsloth UD-Q3_K_XL of inkling-2-mini, text only, 96k context, all on the GPU'
         cmd: /app/llama-server --port 9999 -m /models/Inkling-2-Mini-UD-Q3_K_XL.gguf -ngl 999 --ctx-size 98304 --batch-size 2048 --ubatch-size 32 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --jinja --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 98304
     laguna-xs-2.1:
         description: 'EXPERIMENTAL: Poolside coding model, 33B/8B active'
         cmd: /app/llama-server --port 9999 -m /models/laguna-xs-2.1-Q4_K_M.gguf -ngl 999 --n-cpu-moe 12 --ctx-size 32768 --ubatch-size 256 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0
         proxy: http://127.0.0.1:9999
         ttl: 600
-    naija-petro-8b:
-        description: 'Oil and gas: Naija-Petro 8B (Qwen3-8B petroleum fine-tune), chat, speculative decoding'
-        cmd: /app/llama-server --port 9999 -m /models/naija-petro-8b-Q8_0.gguf -ngl 999 --ctx-size 32768 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --spec-draft-model /models/draft-qwen3-0.6b-Q8_0.gguf --spec-type draft-simple --spec-draft-ngl 999 --spec-draft-n-max 8 --spec-draft-n-min 1
-        proxy: http://127.0.0.1:9999
-        ttl: 600
-    naija-petro-8b-extract:
-        description: 'Oil and gas: Naija-Petro 8B for bulk extraction (4 parallel, no thinking)'
-        cmd: /app/llama-server --port 9999 -m /models/naija-petro-8b-Q8_0.gguf -ngl 999 --ctx-size 65536 --parallel 4 --cont-batching --ubatch-size 512 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --reasoning-budget 0 --cache-reuse 256 --spec-type ngram-mod
-        proxy: http://127.0.0.1:9999
-        ttl: 600
-    naija-petro-8b-long:
-        description: 'Oil and gas: Naija-Petro 8B, 64k context for long reports'
-        cmd: /app/llama-server --port 9999 -m /models/naija-petro-8b-Q8_0.gguf -ngl 999 --ctx-size 65536 --rope-scaling yarn --rope-scale 2 --yarn-orig-ctx 32768 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1
-        proxy: http://127.0.0.1:9999
-        ttl: 600
-    naija-petro-32b:
-        description: 'Oil and gas: Naija-Petro 32B (Qwen3-32B petroleum fine-tune), quality'
-        cmd: /app/llama-server --port 9999 -m /models/naija-petro-32b-Q4_K_M.gguf -ngl 999 --override-tensor "blk\.([0-9]|[12][0-9]|3[0-3])\.ffn_.*=CPU" --ctx-size 16384 --ubatch-size 256 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1
-        proxy: http://127.0.0.1:9999
-        ttl: 600
-    naija-petro-32b-fast:
-        description: 'Oil and gas: Naija-Petro 32B, fast (no thinking, 8k context)'
-        cmd: /app/llama-server --port 9999 -m /models/naija-petro-32b-Q4_K_M.gguf -ngl 999 --override-tensor "blk\.([0-9]|[12][0-9]|3[01])\.ffn_.*=CPU" --ctx-size 8192 --ubatch-size 256 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1 --reasoning-budget 0 --spec-draft-model /models/draft-qwen3-0.6b-Q8_0.gguf --spec-type draft-simple --spec-draft-ngl 999 --spec-draft-n-max 8 --spec-draft-n-min 1
-        proxy: http://127.0.0.1:9999
-        ttl: 600
-    naija-petro-32b-iq3:
-        description: 'Oil and gas: Naija-Petro 32B, IQ3_XXS, all on the GPU (fast)'
-        cmd: /app/llama-server --port 9999 -m /models/naija-petro-32b-IQ3_XXS.gguf -ngl 999 --ctx-size 8192 --ubatch-size 512 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1
-        proxy: http://127.0.0.1:9999
-        ttl: 600
+        metadata:
+            context_length: 32768
     nemotron-3.5-lightning:
         description: Long-context hybrid Mamba2/Attention/MoE, 30B/3B active
         cmd: /app/llama-server --port 9999 -m /models/nemotron-3.5-lightning-30b-a3b-Q4_K_M.gguf -ngl 999 --n-cpu-moe 24 --ctx-size 131072 --ubatch-size 256 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0
         proxy: http://127.0.0.1:9999
         ttl: 600
-    ogai-24b:
-        description: 'Oil and gas: GainEnergy OGAI 24B (Mistral Small fine-tune)'
-        cmd: /app/llama-server --port 9999 -m /models/ogai-24b-Q6_K.gguf -ngl 999 --override-tensor "blk\.([0-9]|1[0-4])\.ffn_.*=CPU" --ctx-size 16384 --ubatch-size 256 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1
-        proxy: http://127.0.0.1:9999
-        ttl: 600
-    ogai-24b-iq4:
-        description: 'Oil and gas: GainEnergy OGAI 24B, IQ4_XS, all on the GPU (fast)'
-        cmd: /app/llama-server --port 9999 -m /models/ogai-24b-IQ4_XS.gguf -ngl 999 --ctx-size 16384 --ubatch-size 512 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1
-        proxy: http://127.0.0.1:9999
-        ttl: 600
-    ogai-24b-long:
-        description: 'Oil and gas: GainEnergy OGAI 24B, 32k context'
-        cmd: /app/llama-server --port 9999 -m /models/ogai-24b-Q6_K.gguf -ngl 999 --override-tensor "blk\.([0-9]|1[0-8])\.ffn_.*=CPU" --ctx-size 32768 --ubatch-size 256 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --parallel 1
-        proxy: http://127.0.0.1:9999
-        ttl: 600
+        metadata:
+            context_length: 131072
     qwen3-next-80b:
         description: 'Long-context specialist: 80B/3B active, full 262144 context'
         cmd: /app/llama-server --port 9999 -m /models/qwen3-next-80b-a3b-UD-Q2_K_XL.gguf -ngl 999 --n-cpu-moe 32 --ctx-size 262144 --ubatch-size 256 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 262144
     qwen3.6-35b:
         description: General-purpose (the default before inkling-2-mini), agentic tool use, sees images, MTP speculative decode
         cmd: /app/llama-server --port 9999 -m /models/Qwen3.6-35B-A3B-MTP-UD-Q4_K_XL.gguf --mmproj /models/Qwen3.6-35B-A3B-mmproj-F16.gguf -ngl 999 --n-cpu-moe 20 --ctx-size 65536 --batch-size 2048 --ubatch-size 1024 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --spec-type draft-mtp --spec-draft-n-max 2 --parallel 1
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 65536
     qwen3.8-27b:
         description: 'EXPERIMENTAL: dense 27B coding model, MTP speculative decode'
         cmd: /app/llama-server --port 9999 -m /models/Qwen3.8-27B-UD-Q4_K_M.gguf -ngl 999 --override-tensor "blk\.([0-9]|1[0-2])\.ffn_.*=CPU" --ctx-size 16384 --ubatch-size 256 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --spec-type draft-mtp --spec-draft-n-max 2 --parallel 1
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 16384
     qwen3.8-27b-q3:
         description: 'EXPERIMENTAL: Q3_K_XL of qwen3.8-27b, all on GPU, long context, low reasoning effort'
         cmd: /app/llama-server --port 9999 -m /models/Qwen3.8-27B-UD-Q3_K_XL.gguf -ngl 999 --ctx-size 98304 --ubatch-size 256 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --spec-type draft-mtp --spec-draft-n-max 2 --parallel 1 --reasoning-effort low
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 98304
     qwen4-35b:
         description: 'Default: general-purpose, agentic tool use, sees images, 512k context (q4_0 KV), experts partly in RAM'
         cmd: /app/llama-server --port 9999 -m /models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf -ot per_layer_token_embd=CPU -ngl 999 --n-cpu-moe 25 --ctx-size 524288 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
+        metadata:
+            context_length: 524288
