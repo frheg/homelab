@@ -34,7 +34,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: core
-          image: kratos:5000/athena-core@sha256:30a229af97bd157ce1c78da33d8120861f8c5eee947bf8dc535a4ae53f13bf81 # 0.7.1
+          image: kratos:5000/athena-core@sha256:87e37437c3df3ad7168c904a52011d347a7a0d63064d882d9199411cc88453b7 # 0.7.2
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: athena, key: DATABASE_URL } } }
             - { name: LLM_URL, value: "http://llm.llm/v1" }
@@ -90,7 +90,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 101, runAsGroup: 101 }
       containers:
         - name: ui
-          image: kratos:5000/athena-ui@sha256:0da82add43f6fb4e3eee65370297c06b9af096501ec2965ebdfab09c755eb67a # 0.7.1
+          image: kratos:5000/athena-ui@sha256:d4d48e7ecd19fb7f79ddd53107f632fb50b406a64b52b5ea69379aec210bdd73 # 0.7.2
           ports: [{ containerPort: 8080 }]
           readinessProbe: { httpGet: { path: /health, port: 8080 } }
           resources:
@@ -118,7 +118,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: mcp-web
-          image: kratos:5000/athena-mcp-web@sha256:ee169bd2566b508eb88a4f4f6d1427546ca1f843f3f774cc7cc76690872c8e4b # 0.7.1
+          image: kratos:5000/athena-mcp-web@sha256:6939409191b06f7859b842b76ff19ea9c29f39784a8b3d81ed6ce1d15dc17867 # 0.7.2
           env:
             - { name: SEARXNG_URL, value: "http://searxng.searxng" }
             - { name: MCP_TOKENS, valueFrom: { secretKeyRef: { name: athena, key: MCP_TOKENS_WEB } } }
@@ -142,7 +142,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: mcp-sources
-          image: kratos:5000/athena-mcp-sources@sha256:44a2fe1dccceb50e84e513d466b1b0d936fabef0598a0e9964a01ef404fe293b # 0.7.1
+          image: kratos:5000/athena-mcp-sources@sha256:70571369ed147d600e5f8aa04a0bb7e1f278bda9ac3e054c8a60a540ad826726 # 0.7.2
           env:
             - { name: MCP_TOKENS, valueFrom: { secretKeyRef: { name: athena, key: MCP_TOKENS_SOURCES } } }
             - { name: GITHUB_TOKEN, valueFrom: { secretKeyRef: { name: athena, key: GITHUB_TOKEN, optional: true } } }
@@ -166,7 +166,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: mcp-everyday
-          image: kratos:5000/athena-mcp-everyday@sha256:6386188999dbe3c0dd28c286b3a97cd75e22c5e26f4ae8d789095ffc13a9c672 # 0.7.1
+          image: kratos:5000/athena-mcp-everyday@sha256:d801da366bb9cb3ac27cf153e92c510f43642a946375f47d6d5dff0c438dca8c # 0.7.2
           env:
             - { name: MCP_TOKENS, valueFrom: { secretKeyRef: { name: athena, key: MCP_TOKENS_EVERYDAY } } }
             - { name: ENTUR_CLIENT_NAME, value: athena-personal }
@@ -190,7 +190,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: mcp-notes
-          image: kratos:5000/athena-mcp-notes@sha256:60f48fc7802b70affdb3251b94f089b791705248e47b4e8e9b79e9f7d299829f # 0.7.1
+          image: kratos:5000/athena-mcp-notes@sha256:f3dde73bbbf06bbd898a1c69c267b296117e07ff8ffb787272b7b6bea3967403 # 0.7.2
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: athena, key: NOTES_DATABASE_URL } } }
             - { name: TIME_ZONE, value: Europe/Oslo }
@@ -215,7 +215,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: memory
-          image: kratos:5000/athena-memory@sha256:2e8bb0fa8a9418b3d2c7bc0682e5e8042d89febf5bf660a3164a7d402b34bb30 # 0.7.1
+          image: kratos:5000/athena-memory@sha256:24d1a7184ddcd645176aa6c8f8596d1bfe4bb44009bcea8d9c3a47651e741a85 # 0.7.2
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: athena, key: MEMORY_DATABASE_URL } } }
             - { name: QDRANT_URL, value: "http://qdrant.qdrant:6333" }
@@ -244,7 +244,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: notify
-          image: kratos:5000/athena-notify@sha256:dcaa45e987ac9f185d8e76f158615af769ce969e1c04f8afc6ce800d2798a0b5 # 0.7.1
+          image: kratos:5000/athena-notify@sha256:5594545aa2f1f076dd2236148d203be9aa8795bafe83cbb2e230924ce8ad334e # 0.7.2
           env:
             - { name: RECIPIENTS, valueFrom: { secretKeyRef: { name: athena, key: RECIPIENTS } } }
             - { name: SMTP_HOST, valueFrom: { secretKeyRef: { name: athena, key: SMTP_HOST, optional: true } } }
@@ -274,7 +274,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: files
-          image: kratos:5000/athena-files@sha256:c78469b2d1847e9f4f8356fe567536c424a79ef149bd8dcab5a2c82d3cb23ead # 0.7.1
+          image: kratos:5000/athena-files@sha256:d3f15d0e9fa147caff714034fe65b7521b04c64a2fd08ac10388e95a08e99e79 # 0.7.2
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: athena, key: FILES_DATABASE_URL } } }
             - { name: MCP_TOKENS, valueFrom: { secretKeyRef: { name: athena, key: MCP_TOKENS_FILES } } }
@@ -301,7 +301,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: speech
-          image: kratos:5000/athena-speech@sha256:a017f5b0a1bb142077ca7876af671990412a14bbf5303421a79eddfc3574d6f3 # 0.7.1
+          image: kratos:5000/athena-speech@sha256:a017f5b0a1bb142077ca7876af671990412a14bbf5303421a79eddfc3574d6f3 # 0.7.2
           env:
             - { name: TOKENS, valueFrom: { secretKeyRef: { name: athena, key: SPEECH_TOKENS } } }
             - { name: WHISPER_THREADS, value: "8" } # a few seconds of speech in about 1.5 s
@@ -332,7 +332,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: pose
-          image: kratos:5000/athena-pose@sha256:ff1fdf59616e3fd38e6c194272b3b43106bce59e936ece09d971b246844910f9 # 0.7.1
+          image: kratos:5000/athena-pose@sha256:ff1fdf59616e3fd38e6c194272b3b43106bce59e936ece09d971b246844910f9 # 0.7.2
           env:
             - { name: TOKENS, valueFrom: { secretKeyRef: { name: athena, key: POSE_TOKENS } } }
           ports: [{ containerPort: 8080 }]
@@ -434,7 +434,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: mcp-cluster-read
-          image: kratos:5000/athena-mcp-cluster-read@sha256:7efe9c961cce2bd4e233d21ada618b4e28fabf93a4124472f5d48d846285f7aa # 0.7.1
+          image: kratos:5000/athena-mcp-cluster-read@sha256:396626bf854a36404ad6503e5e970a38a2c7b05d753f7d18e67f36447be8ce9e # 0.7.2
           env:
             - { name: NAMESPACES, value: "athena,llm,homelab,makeup-demo,searxng,monitoring,gpu-system,flux-system" }
             - { name: GPUCTL_URL, value: "http://gpuctl.gpu-system" }
@@ -483,7 +483,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532 }
       containers:
         - name: mcp-cluster-act
-          image: kratos:5000/athena-mcp-cluster-act@sha256:171b14ac980449cd2558a5508a08b281a6c06d0c3fe55bf5c5149634aa7e824a # 0.7.1
+          image: kratos:5000/athena-mcp-cluster-act@sha256:8b188fa0c820120a658eaf759e6c6424bbf139b0720a3491c5e2127ef7170ba2 # 0.7.2
           env:
             - { name: ACTIONS_FILE, value: /etc/athena/cluster-actions.yaml }
             - { name: GPUCTL_URL, value: "http://gpuctl.gpu-system" }
