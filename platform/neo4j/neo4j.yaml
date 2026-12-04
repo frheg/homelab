@@ -1,8 +1,8 @@
 # Shared graph database (Neo4j 5 community + APOC). Data in /srv/neo4j/{data,logs}.
 # Access: label the project namespace  neo4j.kratos/access=true
 # Connect: bolt://neo4j.neo4j:7687, browser http://neo4j.neo4j:7474.
-# Memory is sized for the 7M-article Wikipedia graph: heap up to 14G plus 4G page
-# cache. Do not run it next to a big GPU model with a large RAM offload.
+# Memory is kept small (1G heap, 512m page cache) so it idles light; the 7M-article Wikipedia graph once needed
+# heap up to 14G plus 4G page cache, so raise both for heavy graph work, and not next to a big RAM offload.
 # The root filesystem is writable on purpose: the image writes its config and
 # downloads the APOC plugin at start.
 apiVersion: v1
@@ -42,11 +42,11 @@ spec:
             - name: NEO4J_AUTH
               valueFrom: { secretKeyRef: { name: neo4j, key: NEO4J_AUTH } }
             - { name: NEO4J_PLUGINS, value: '["apoc"]' }
-            # heap + page cache + about 1G stays under the limit below. Pods share one
-            # memory limit with strata (docs/monitoring.md), so keep this small.
-            - { name: NEO4J_server_memory_heap_initial__size, value: 2G }
-            - { name: NEO4J_server_memory_heap_max__size, value: 3G }
-            - { name: NEO4J_server_memory_pagecache_size, value: 2G }
+            # heap + page cache + about 0.5G stays under the limit below. Kept small so it idles light next to
+            # a GPU model with experts in RAM (qwen4-35b); big graph queries read more from disk instead.
+            - { name: NEO4J_server_memory_heap_initial__size, value: 256m }
+            - { name: NEO4J_server_memory_heap_max__size, value: 1G }
+            - { name: NEO4J_server_memory_pagecache_size, value: 512m }
           ports:
             - { name: http, containerPort: 7474 }
             - { name: bolt, containerPort: 7687 }
@@ -58,8 +58,8 @@ spec:
             httpGet: { path: /, port: 7474 }
             periodSeconds: 15
           resources:
-            requests: { cpu: 500m, memory: 3Gi }
-            limits: { memory: 6Gi }
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 2Gi }
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }

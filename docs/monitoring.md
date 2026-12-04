@@ -53,6 +53,13 @@ in dotfiles_nix, about 26Gi). A pod limit above it never applies; at the shared 
 kills processes in any pod (2026-10-29: strata took the whole cluster down). Keep pod limits
 below it. `PodMemoryNearLimit` warns at 90%.
 
+Memory pressure: the kubelet evicts pods before that (modules/k3s.nix: under 2Gi free for 30s, or
+under 1Gi). It takes pods that use more than they request first, then the lowest priority
+(platform/priority): kratos-expendable (neo4j, makeup-demo, SearXNG, Grafana) before the rest,
+kratos-essential (LLM gateways, Athena, Postgres, gpuctl, uiauth) last. So a pod's memory request
+should be what it really holds (llm requests 14Gi for a model with experts in RAM). Page cache, such
+as a model's n-gram table read from disk, is dropped before anything is evicted.
+
 
 VictoriaMetrics counts the first sample of a new series as growth in `increase()` and `changes()`.
 After a fresh start every restart counter looks like a burst of restarts and floods the phone.

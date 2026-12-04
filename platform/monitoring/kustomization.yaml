@@ -24,3 +24,8 @@ configMapGenerator:
   - { name: grafana-dash-gpu, namespace: monitoring, files: [dashboards/nvidia-gpu.json] }
   - { name: grafana-dash-pods, namespace: monitoring, files: [dashboards/kubernetes-pods.json] }
   - { name: grafana-dash-overview, namespace: monitoring, files: [dashboards/kratos-overview.json] }
+# memory-pressure priority, see platform/priority
+patches:
+  - target: { kind: Deployment, name: grafana }
+    patch: |-
+      - { op: add, path: /spec/template/spec/priorityClassName, value: kratos-expendable }

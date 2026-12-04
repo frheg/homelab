@@ -1,0 +1,16 @@
+# Who goes first when pods run short of memory (docs/monitoring.md, Memory pressure). The kubelet evicts pods that
+# use more than they request first, then by priority, so the request of a big pod should be what it really holds.
+# Pods without a class get priority 0.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: kratos-essential }
+value: 1000
+preemptionPolicy: Never # protects under memory pressure; never evicts others to get scheduled
+description: "Kept longest under memory pressure: the LLM gateways, Athena, Postgres, gpuctl, the sign-in."
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: kratos-expendable }
+value: -100
+preemptionPolicy: Never
+description: "Evicted first under memory pressure: neo4j, makeup-demo, SearXNG, Grafana. They start again when there is room."

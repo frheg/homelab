@@ -21,3 +21,8 @@ configMapGenerator:
       - homepage/bookmarks.yaml
       - homepage/docker.yaml
       - homepage/kubernetes.yaml
+# memory-pressure priority, see platform/priority
+patches:
+  - target: { kind: Deployment, name: uiauth }
+    patch: |-
+      - { op: add, path: /spec/template/spec/priorityClassName, value: kratos-essential }

@@ -9,3 +9,8 @@ configMapGenerator:
     namespace: searxng
     files:
       - settings.yml
+# memory-pressure priority, see platform/priority
+patches:
+  - target: { kind: Deployment }
+    patch: |-
+      - { op: add, path: /spec/template/spec/priorityClassName, value: kratos-expendable }

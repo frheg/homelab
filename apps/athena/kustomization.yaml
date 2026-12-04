@@ -9,3 +9,8 @@ configMapGenerator:
     namespace: athena
     files: [policy.yaml, cluster-actions.yaml]
     options: { disableNameSuffixHash: true }
+# memory-pressure priority, see platform/priority
+patches:
+  - target: { kind: Deployment }
+    patch: |-
+      - { op: add, path: /spec/template/spec/priorityClassName, value: kratos-essential }
