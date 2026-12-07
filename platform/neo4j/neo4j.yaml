@@ -1,6 +1,9 @@
 # Shared graph database (Neo4j 5 community + APOC). Data in /srv/neo4j/{data,logs}.
 # Access: label the project namespace  neo4j.kratos/access=true
 # Connect: bolt://neo4j.neo4j:7687, browser http://neo4j.neo4j:7474.
+# Sleeps when unused: the Service neo4j is a wake proxy (services/wakeproxy) that starts Neo4j on the first request or
+# Bolt connection and stops it after 15 minutes without one (an open Bolt connection counts as use). Neo4j itself is
+# neo4j-backend. The first call after a sleep waits for the start, about half a minute.
 # Memory is kept small (1G heap, 512m page cache) so it idles light; the 7M-article Wikipedia graph once needed
 # heap up to 14G plus 4G page cache, so raise both for heavy graph work, and not next to a big RAM offload.
 # The root filesystem is writable on purpose: the image writes its config and
@@ -72,16 +75,69 @@ spec:
         - name: logs
           hostPath: { path: /srv/neo4j/logs, type: Directory }
 ---
+# neo4j is the wake proxy, neo4j-backend Neo4j itself.
 apiVersion: v1
 kind: Service
 metadata:
   name: neo4j
   namespace: neo4j
 spec:
+  selector: { app: wake-neo4j }
+  ports:
+    - { name: http, port: 7474, targetPort: 7474 }
+    - { name: bolt, port: 7687, targetPort: 7687 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neo4j-backend
+  namespace: neo4j
+spec:
   selector: { app: neo4j }
   ports:
     - { name: http, port: 7474, targetPort: 7474 }
     - { name: bolt, port: 7687, targetPort: 7687 }
+---
+# ---------- wake proxy: starts Neo4j on a request or connection, stops it after 15 minutes idle ----------
+# It may scale only this Deployment, and leaves it stopped while gpuctl has paused it for a GPU consumer.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: wakeproxy, namespace: neo4j }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: wakeproxy, namespace: neo4j }
+rules:
+  - { apiGroups: [apps], resources: [deployments], resourceNames: [neo4j], verbs: [get] }
+  - { apiGroups: [apps], resources: [deployments/scale], resourceNames: [neo4j], verbs: [get, patch] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: wakeproxy, namespace: neo4j }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: wakeproxy }
+subjects: [{ kind: ServiceAccount, name: wakeproxy, namespace: neo4j }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: wake-neo4j, namespace: neo4j }
+spec:
+  selector: { matchLabels: { app: wake-neo4j } }
+  template:
+    metadata:
+      labels: { app: wake-neo4j }
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: wakeproxy
+      securityContext: { runAsNonRoot: true, runAsUser: 65534 }
+      containers:
+        - name: wakeproxy
+          image: kratos:5000/wakeproxy@sha256:8f15b19867f93d5983f750cd9d1b2666c95f20e623d52fa1479967cdfc20a14e # 0.1.0
+          args: ["-namespace", "neo4j", "-deployment", "neo4j", "-wake-timeout", "5m",
+                 "-route", ":7474=http://neo4j-backend:7474", "-route", ":7687=tcp://neo4j-backend:7687"]
+          ports: [{ containerPort: 7474 }, { containerPort: 7687 }]
+          readinessProbe: { httpGet: { path: /_wakeproxy/healthz, port: 7474 } }
+          resources: { requests: { cpu: 5m, memory: 16Mi }, limits: { memory: 64Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -94,4 +150,17 @@ spec:
   ingress:
     - from:
         - namespaceSelector: { matchLabels: { neo4j.kratos/access: "true" } }
+      ports: [{ port: 7474 }, { port: 7687 }]
+---
+# Neo4j itself from its wake proxy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-wakeproxy
+  namespace: neo4j
+spec:
+  podSelector: { matchLabels: { app: neo4j } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: wake-neo4j } } }]
       ports: [{ port: 7474 }, { port: 7687 }]

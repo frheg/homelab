@@ -1,7 +1,9 @@
 # Makeup Search (master-thesis/tasks/ai-assisted-search-makeup-graphs/task-baseline): the same image as the docker version, configured by environment only.
 #   http://kratos/makeup-demo/   synthetic data, model through llm (logged and captured: fine for synthetic data)
 #   http://kratos/makeup/        real Odfjell data, model through llm-confidential (no request logs or captures)
-# Data lives in /srv/makeup/{demo,real} (store, app.db, derived checks), owned by uid 1000. Always on.
+# Data lives in /srv/makeup/{demo,real} (store, app.db, derived checks), owned by uid 1000.
+# Sleeps when unused: a wake proxy (services/wakeproxy) is the Service makeup-search in each namespace, starts the app
+# on the first request and stops it after 15 minutes without one. The app itself is makeup-search-backend.
 # The real namespace may reach DNS and llm-confidential only; nothing else, no internet.
 apiVersion: v1
 kind: Namespace
@@ -23,7 +25,7 @@ metadata:
   name: makeup-search
   namespace: makeup-demo
 spec:
-  replicas: 1
+  # replicas is owned by the wake proxy, do not set it
   strategy: { type: Recreate } # one writer for app.db
   selector: { matchLabels: { app: makeup-search } }
   template:
@@ -70,7 +72,7 @@ metadata:
   name: makeup-search
   namespace: makeup
 spec:
-  replicas: 1
+  # replicas is owned by the wake proxy, do not set it
   strategy: { type: Recreate }
   selector: { matchLabels: { app: makeup-search } }
   template:
@@ -116,9 +118,17 @@ spec:
         - name: tmp
           emptyDir: {}
 ---
+# makeup-search is the wake proxy, makeup-search-backend the app.
 apiVersion: v1
 kind: Service
 metadata: { name: makeup-search, namespace: makeup-demo }
+spec:
+  selector: { app: wake-makeup-search }
+  ports: [{ port: 80, targetPort: 8080 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: makeup-search-backend, namespace: makeup-demo }
 spec:
   selector: { app: makeup-search }
   ports: [{ port: 80, targetPort: 8000 }]
@@ -127,10 +137,97 @@ apiVersion: v1
 kind: Service
 metadata: { name: makeup-search, namespace: makeup }
 spec:
+  selector: { app: wake-makeup-search }
+  ports: [{ port: 80, targetPort: 8080 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: makeup-search-backend, namespace: makeup }
+spec:
   selector: { app: makeup-search }
   ports: [{ port: 80, targetPort: 8000 }]
 ---
-# In: Traefik only (after the sign-in). Out: DNS and the one model gateway each namespace may use.
+# ---------- wake proxies: start the app on a request, stop it after 15 minutes idle ----------
+# They may scale only their own Deployment. The real one sees confidential requests in passing and logs none of them.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: wakeproxy, namespace: makeup-demo }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: wakeproxy, namespace: makeup-demo }
+rules:
+  - { apiGroups: [apps], resources: [deployments], resourceNames: [makeup-search], verbs: [get] }
+  - { apiGroups: [apps], resources: [deployments/scale], resourceNames: [makeup-search], verbs: [get, patch] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: wakeproxy, namespace: makeup-demo }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: wakeproxy }
+subjects: [{ kind: ServiceAccount, name: wakeproxy, namespace: makeup-demo }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: wake-makeup-search, namespace: makeup-demo }
+spec:
+  selector: { matchLabels: { app: wake-makeup-search } }
+  template:
+    metadata:
+      labels: { app: wake-makeup-search }
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: wakeproxy
+      securityContext: { runAsNonRoot: true, runAsUser: 65534 }
+      containers:
+        - name: wakeproxy
+          image: kratos:5000/wakeproxy@sha256:8f15b19867f93d5983f750cd9d1b2666c95f20e623d52fa1479967cdfc20a14e # 0.1.0
+          args: ["-namespace", "makeup-demo", "-deployment", "makeup-search", "-route", ":8080=http://makeup-search-backend"]
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /_wakeproxy/healthz, port: 8080 } }
+          resources: { requests: { cpu: 5m, memory: 16Mi }, limits: { memory: 64Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: wakeproxy, namespace: makeup }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: wakeproxy, namespace: makeup }
+rules:
+  - { apiGroups: [apps], resources: [deployments], resourceNames: [makeup-search], verbs: [get] }
+  - { apiGroups: [apps], resources: [deployments/scale], resourceNames: [makeup-search], verbs: [get, patch] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: wakeproxy, namespace: makeup }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: wakeproxy }
+subjects: [{ kind: ServiceAccount, name: wakeproxy, namespace: makeup }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: wake-makeup-search, namespace: makeup }
+spec:
+  selector: { matchLabels: { app: wake-makeup-search } }
+  template:
+    metadata:
+      labels: { app: wake-makeup-search }
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: wakeproxy
+      securityContext: { runAsNonRoot: true, runAsUser: 65534 }
+      containers:
+        - name: wakeproxy
+          image: kratos:5000/wakeproxy@sha256:8f15b19867f93d5983f750cd9d1b2666c95f20e623d52fa1479967cdfc20a14e # 0.1.0
+          args: ["-namespace", "makeup", "-deployment", "makeup-search", "-route", ":8080=http://makeup-search-backend"]
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /_wakeproxy/healthz, port: 8080 } }
+          resources: { requests: { cpu: 5m, memory: 16Mi }, limits: { memory: 64Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+# In: Traefik only (after the sign-in), to the wake proxy (8080) and the app (8000); the app also from its proxy.
+# Out: DNS and the one model gateway each namespace may use; the proxy also the app and the Kubernetes API (by port,
+# so no node address is written here).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: makeup-search, namespace: makeup-demo }
@@ -139,6 +236,8 @@ spec:
   policyTypes: [Ingress, Egress]
   ingress:
     - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 8000 }, { port: 8080 }]
+    - from: [{ podSelector: { matchLabels: { app: wake-makeup-search } } }]
       ports: [{ port: 8000 }]
   egress:
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
@@ -148,18 +247,42 @@ spec:
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
+metadata: { name: wakeproxy, namespace: makeup-demo }
+spec:
+  podSelector: { matchLabels: { app: wake-makeup-search } }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: makeup-search } } }]
+      ports: [{ port: 8000 }]
+    - ports: [{ port: 6443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata: { name: makeup-search, namespace: makeup }
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
   ingress:
     - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 8000 }, { port: 8080 }]
+    - from: [{ podSelector: { matchLabels: { app: wake-makeup-search } } }]
       ports: [{ port: 8000 }]
   egress:
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
       ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: llm-confidential } } }]
       ports: [{ port: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: wakeproxy, namespace: makeup }
+spec:
+  podSelector: { matchLabels: { app: wake-makeup-search } }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: makeup-search } } }]
+      ports: [{ port: 8000 }]
+    - ports: [{ port: 6443 }]
 ---
 # No stripPrefix: the app gets the full path and removes the prefix itself (ROOT_PATH). Stripping it here as well
 # breaks its static files. The app uses relative URLs; the slash redirect keeps /makeup from breaking them.

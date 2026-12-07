@@ -17,17 +17,18 @@ Pod total is about 26 Gi and 13.5 cores (`docs/monitoring.md`). Host: i5-14400F,
 |---|---|---|---|---|---|---|---|---|
 | k3s system, Flux, Traefik, CDI plugin | infra | kube-system, flux-system | - | - | small | ~150 Mi | always on | internal |
 | gpuctl (arbiter) and gpuproxies | infra | gpuctl, per consumer | - | - | 64 Mi each | ~10 Mi | always on | internal |
+| Wake proxies (`services/wakeproxy`: start a sleeping service on a request, stop it when idle) | infra | per service | - | - | 64 Mi each | ~10 Mi | always on | internal |
 | Monitoring (VictoriaMetrics, Grafana, Alertmanager, ntfy, kube-state-metrics) | infra | monitoring | - | - | ~2.2 Gi total | ~0.6 Gi | always on | internal |
 | UIs (Homepage, Headlamp, panel) and registry | infra | platform-ui, registry | gpuctl (panel) | - | ~0.9 Gi total | ~0.2 Gi | always on | internal |
 | Postgres 17 | default | postgres | - | - | 2 Gi | small | profile | internal |
 | Qdrant | default | qdrant | - | - | 8 Gi | 79 Mi | profile | internal |
-| Neo4j | default, soft dependency | neo4j | - | - | 6 Gi | 4.5 Gi | profile, pauses while Strata runs | internal |
+| Neo4j | default, soft dependency | neo4j | - | - | 2 Gi | 0 asleep, ~0.6 Gi up | wakeproxy (15 min idle), pauses while Strata runs | internal |
 | SearXNG | default | searxng | - | - | 512 Mi | 128 Mi | profile | public |
 | llm (llama.cpp via llama-swap, GPU) | default consumer | llm | gpuctl | yes | 24 Gi | 355 Mi | gpuproxy | internal |
 | llm-cpu (small CPU-only models under 10B: bge-m3 embeddings) | default | llm | - | - | 8 Gi | 1 | model loads on demand, unloads after 30 min | internal |
 | llm-confidential (llama-swap, models marked `confidential`, keeps no captures or logs) | interactive consumer | llm-confidential | gpuctl | yes | 24 Gi | measure | gpuproxy | confidential |
-| Makeup Search, synthetic (`/makeup-demo/`) | default | makeup-demo | llm | via llm | 2 Gi | measure | always on | public |
-| Makeup Search, real Odfjell data (`/makeup/`) | default | makeup | llm-confidential | via llm-confidential | 8 Gi | measure | always on | confidential |
+| Makeup Search, synthetic (`/makeup-demo/`) | default | makeup-demo | llm | via llm | 2 Gi | 0 asleep, ~0.1 Gi up | wakeproxy (15 min idle) | public |
+| Makeup Search, real Odfjell data (`/makeup/`) | default | makeup | llm-confidential | via llm-confidential | 8 Gi | 0 asleep, ~0.9 Gi up | wakeproxy (15 min idle) | confidential |
 | Hackathon app (`/hackathon/`, FORCE VibeCode 2026-11-19..20): runs ~/Documents/hackathon-force/app from disk | default | hackathon | llm, llm-cpu, Postgres, Qdrant, SearXNG, internet | via llm | 4 Gi | measure | profile hackathon | internal |
 | Strata | interactive consumer, hard preempt | homelab | gpuctl | yes | 22 Gi | 0 | gpuproxy, 25 min start | internal |
 | Stable Diffusion | interactive consumer, hard preempt | homelab | gpuctl | yes | 24 Gi | 0 | gpuproxy | internal |
@@ -38,7 +39,6 @@ Pod total is about 26 Gi and 13.5 cores (`docs/monitoring.md`). Host: i5-14400F,
 |---|---|---|---|---|---|---|---|
 | Athena: core, ui and nine small Go services (`apps/athena`, not yet enabled) | default | athena | Postgres, SearXNG, llm, gpuctl, VictoriaMetrics | via llm | about 0.3 Gi for all ten (Go, 32 to 64 Mi each) | always on (small); the model sleeps | internal |
 | Athena embeddings (an embed server, for memory search by meaning) | default consumer | llm | gpuctl or CPU | decide | measure | gpuproxy | internal |
-| Wake proxy (generic scale-from-zero front for non-GPU backends) | infra | platform | profctl | - | ~64 Mi | always on | internal |
 | STT (Whisper-class) | default, kept warm | athena | gpuctl or CPU | decide | measure | warm | internal |
 | master-thesis Lab: workers, egress proxy, GROBID, public-data Postgres (pgvector, job queue) | background | master-thesis | embed, rerank, llm | yes, via llm | measure | profile, windows | public |
 | embed and rerank servers | default consumer | llm or master-thesis | gpuctl | yes | measure | gpuproxy | public |
@@ -59,7 +59,7 @@ Pod total is about 26 Gi and 13.5 cores (`docs/monitoring.md`). Host: i5-14400F,
 ## Waking
 
 - GPU consumers: gpuproxy already returns 503 with Retry-After and wakes the consumer through the arbiter.
-- Everything else behind an always-on UI: the wake proxy runs `profctl up`, shows a starting page, and retries until ready. Cold starts of 30 to 60 s or more are accepted.
+- Everything else that may sleep sits behind a wake proxy (`services/wakeproxy`): it scales the Deployment up on a request, shows browsers a starting page that reloads itself, makes API callers wait, and scales it down after it is idle (15 min; Athena speech 60 min). Cold starts of 30 to 60 s or more are accepted.
 - Every backend must retry its dependencies at startup. The old API did not (empty agent registry after a boot with DNS down), so Athena must.
 
 ## Athena

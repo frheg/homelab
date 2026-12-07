@@ -1,0 +1,228 @@
+---
+config:
+  layout: elk
+  elk:
+    mergeEdges: true
+    nodePlacementStrategy: BRANDES_KOEPF
+---
+%% Everything that runs on kratos and how it connects. Keep it current with every change to a service, a route or a
+%% host unit; scripts/diagram renders it to docs/connections.svg and scripts/check fails if it does not compile.
+%% Dotted: asleep until used (wake proxy or GPU arbiter). Thick: GPU.
+flowchart LR
+  classDef ext fill:#eef,stroke:#669
+  classDef host fill:#efe,stroke:#696
+  classDef sleep fill:#fff,stroke:#999,stroke-dasharray:4 3
+  classDef gpu fill:#fee,stroke:#a55
+  classDef data fill:#ffe,stroke:#aa6
+
+  %% ---------- outside ----------
+  subgraph OUT["Outside"]
+    you["You: browser, phone, laptop"]:::ext
+    github["GitHub (homelab repo)"]:::ext
+    internet["Internet (web, Hugging Face, registries)"]:::ext
+    smtp["Mail (SMTP 587/465)"]:::ext
+    syncpeers["Syncthing peers"]:::ext
+    jbl["JBL speaker (Bluetooth)"]:::ext
+  end
+
+  %% ---------- the host ----------
+  subgraph HOST["kratos (NixOS): i5-14400F, 31 GB, RTX 5060 Ti 16 GB on PCIe 5.0 x8"]
+    tailscale["tailscaled + tailscale serve :8443 (HTTPS on the tailnet)"]:::host
+    sshd["sshd :22"]:::host
+    k3s["k3s server (API :6443)"]:::host
+    docker["Docker (benchmarks, image builds)"]:::host
+    gpu[["RTX 5060 Ti (CDI)"]]:::gpu
+    nodeexp["node-exporter :9100"]:::host
+    gpuexp["nvidia-gpu-exporter :9835"]:::host
+    syncthing["syncthing :8384 / :22000"]:::host
+    llmfwd["llm-forward: port-forward 127.0.0.1:8083"]:::host
+    agents["pi, opencode, Claude Code"]:::host
+    speaker["athena-speaker"]:::host
+    jblkeep["jbl-keepalive + PipeWire"]:::host
+    camview["camview-web 127.0.0.1:8410 (webcam page)"]:::host
+    disk[("/srv: models, strata, neo4j, makeup, registry, postgres")]:::data
+  end
+
+  %% ---------- the cluster ----------
+  subgraph K3S["k3s cluster"]
+    traefik["Traefik :80/:443, UI ports 8401-8407, Bolt 7687"]
+    uiauth["uiauth (sign-in) + basic-auth"]
+
+    subgraph FLUX["flux-system"]
+      flux["source / kustomize / helm controllers"]
+    end
+    subgraph REG["registry"]
+      registry["registry kratos:5000"]
+    end
+
+    subgraph GPUSYS["gpu-system"]
+      gpuctl["gpuctl (GPU arbiter)"]
+    end
+
+    subgraph LLM["llm"]
+      gpproxyllm["gpuproxy-llm (svc llm)"]
+      llm["llm: llama-swap + llama.cpp (+ Strata) (svc llm-backend)"]:::sleep
+      llmcpu["llm-cpu: llama-swap CPU (bge-m3 embeddings)"]
+    end
+    subgraph LLMC["llm-confidential"]
+      gpproxyconf["gpuproxy-llm-confidential"]
+      llmconf["llm-confidential (no logs, no captures)"]:::sleep
+    end
+
+    subgraph ATH["athena"]
+      athui["ui"]
+      core["core"]
+      mcpweb["mcp-web"]
+      mcpsrc["mcp-sources"]
+      mcpday["mcp-everyday"]
+      mcpnotes["mcp-notes"]
+      memory["memory"]
+      notify["notify"]
+      files["files"]
+      mcpread["mcp-cluster-read"]
+      mcpact["mcp-cluster-act"]
+      wspeech["wake-speech (svc speech, 60 min)"]
+      speech["speech: Kokoro, Piper, Whisper"]:::sleep
+      wpose["wake-pose (svc pose, 15 min)"]
+      pose["pose: MediaPipe"]:::sleep
+    end
+
+    subgraph DATA["data"]
+      postgres[("postgres 17")]:::data
+      qdrant[("qdrant")]:::data
+      wneo4j["wake-neo4j (svc neo4j, 15 min)"]
+      neo4j[("neo4j")]:::sleep
+      searxng["searxng"]
+      pgweb["pgweb (read-only)"]
+    end
+
+    subgraph MAKE["makeup-demo / makeup (confidential)"]
+      wmkdemo["wake-makeup-search (demo)"]
+      mkdemo["makeup-search demo"]:::sleep
+      wmkreal["wake-makeup-search (real)"]
+      mkreal["makeup-search real (Odfjell)"]:::sleep
+    end
+
+    subgraph HL["homelab, hackathon, subsurface-evidence"]
+      gpstrata["gpuproxy-strata"]
+      strata["strata (old, Flash-Next coder)"]:::sleep
+      gpsd["gpuproxy-stable-diffusion"]
+      sd["stable-diffusion"]:::sleep
+      hack["hackathon app"]:::sleep
+      subsurf["subsurface-evidence ui, backend, worker"]:::sleep
+    end
+
+    subgraph MON["monitoring"]
+      victoria["VictoriaMetrics"]
+      vmalert["vmalert"]
+      alertm["Alertmanager"]
+      ntfy["ntfy"]
+      grafana["Grafana"]
+      ksm["kube-state-metrics"]
+    end
+
+    subgraph PUI["platform-ui"]
+      homepage["Homepage"]
+      headlamp["Headlamp"]
+      panel["panel"]
+    end
+  end
+
+  %% ---------- ways in ----------
+  you -->|tailnet| tailscale
+  you -->|LAN :80| traefik
+  you -->|SSH| sshd
+  you -->|tailnet :8410| camview
+  tailscale --> traefik
+  traefik --> uiauth
+  traefik -->|/athena| athui
+  traefik -->|/athena/api| core
+  traefik -->|/makeup-demo| wmkdemo
+  traefik -->|/makeup| wmkreal
+  traefik -->|/home /panel /headlamp| homepage & panel & headlamp
+  traefik -->|/grafana, :8406, :8407| grafana & victoria & alertm
+  traefik -->|:8401 llama-swap UI| llm
+  traefik -->|:8402| qdrant
+  traefik -->|:8403 + Bolt 7687| wneo4j
+  traefik -->|:8404| searxng
+  traefik -->|:8405| pgweb
+  traefik -->|/hackathon /subsurface-evidence| hack & subsurf
+
+  %% ---------- GitOps and images ----------
+  github -->|git pull| flux
+  flux -->|apply manifests| k3s
+  docker -->|push images| registry
+  k3s -->|pull images| registry
+
+  %% ---------- GPU: one LLM at a time ----------
+  gpproxyllm -->|acquire| gpuctl
+  gpproxyconf -->|acquire| gpuctl
+  gpstrata -->|acquire| gpuctl
+  gpsd -->|acquire| gpuctl
+  gpuctl -->|scale 0/1| llm & llmconf & strata & sd
+  gpuctl -.->|pause while strata runs| neo4j
+  gpproxyllm --> llm
+  gpproxyconf --> llmconf
+  gpstrata --> strata
+  gpsd --> sd
+  llm ==> gpu
+  llmconf ==> gpu
+  strata ==> gpu
+  sd ==> gpu
+  docker ==>|benchmarks| gpu
+  llm -->|models, n-gram table| disk
+
+  %% ---------- wake proxies ----------
+  wspeech -.->|wake + forward| speech
+  wpose -.->|wake + forward| pose
+  wneo4j -.->|wake + forward, HTTP + TCP| neo4j
+  wmkdemo -.->|wake + forward| mkdemo
+  wmkreal -.->|wake + forward| mkreal
+
+  %% ---------- Athena ----------
+  athui --> core
+  core --> gpproxyllm
+  core --> postgres
+  core --> gpuctl
+  core --> victoria
+  core --> mcpweb & mcpsrc & mcpday & mcpnotes & memory & notify & files & mcpread & mcpact
+  core --> wspeech & wpose
+  mcpweb --> searxng
+  mcpweb --> internet
+  mcpsrc --> internet
+  mcpday --> internet
+  memory --> postgres
+  memory --> qdrant
+  memory -->|embeddings| llmcpu
+  mcpnotes --> postgres
+  files --> postgres
+  notify --> smtp
+  mcpread -->|read| k3s
+  mcpact -->|restart listed targets| k3s
+  speaker -->|waits for answers| traefik
+  speaker --> jblkeep --> jbl
+
+  %% ---------- other apps ----------
+  mkdemo --> gpproxyllm
+  mkreal --> gpproxyconf
+  hack --> gpproxyllm & llmcpu & postgres & qdrant & searxng
+  subsurf --> gpuctl
+  searxng --> internet
+  pgweb --> postgres
+
+  %% ---------- local agents ----------
+  agents --> llmfwd -->|kubectl port-forward| gpproxyllm
+
+  %% ---------- monitoring ----------
+  victoria -->|scrape| nodeexp & gpuexp & ksm & k3s
+  vmalert --> victoria
+  vmalert --> alertm --> ntfy -->|push| you
+  grafana --> victoria
+  panel --> gpuctl
+  panel -->|profiles| k3s
+  headlamp --> k3s
+  homepage --> k3s
+
+  %% ---------- host ----------
+  syncthing <--> syncpeers
+  k3s --> disk

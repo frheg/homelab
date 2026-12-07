@@ -285,12 +285,12 @@ spec:
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
 ---
 # Answers read aloud on the CPU: Kokoro (English) and Piper (Norwegian); and speech to text for live mode in the
-# browser (whisper.cpp, Whisper small). No network but core.
+# browser (whisper.cpp, Whisper small). No network but core. Sleeps after an hour unused (wake-speech below).
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: speech, namespace: athena }
 spec:
-  replicas: 1
+  # replicas is owned by the wake proxy, do not set it
   selector: { matchLabels: { app: speech } }
   template:
     metadata:
@@ -316,12 +316,12 @@ spec:
           emptyDir: { sizeLimit: 64Mi }
 ---
 # The camera in live mode: pose, hands and gestures in small pictures the browser sends through core (MediaPipe on the
-# CPU, about 30 ms a picture). Nothing is kept. No network but core.
+# CPU, about 30 ms a picture). Nothing is kept. No network but core. Sleeps after 15 minutes unused (wake-pose below).
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: pose, namespace: athena }
 spec:
-  replicas: 1
+  # replicas is owned by the wake proxy, do not set it
   selector: { matchLabels: { app: pose } }
   template:
     metadata:
@@ -544,15 +544,88 @@ kind: Service
 metadata: { name: files, namespace: athena }
 spec: { selector: { app: files }, ports: [{ port: 80, targetPort: 8080 }] }
 ---
+# speech and pose are their wake proxies; speech-backend and pose-backend the servers themselves.
 apiVersion: v1
 kind: Service
 metadata: { name: speech, namespace: athena }
+spec: { selector: { app: wake-speech }, ports: [{ port: 80, targetPort: 8080 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: speech-backend, namespace: athena }
 spec: { selector: { app: speech }, ports: [{ port: 80, targetPort: 8080 }] }
 ---
 apiVersion: v1
 kind: Service
 metadata: { name: pose, namespace: athena }
+spec: { selector: { app: wake-pose }, ports: [{ port: 80, targetPort: 8080 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: pose-backend, namespace: athena }
 spec: { selector: { app: pose }, ports: [{ port: 80, targetPort: 8080 }] }
+---
+# ---------- wake proxies: start speech and pose on a call from core, stop them when unused ----------
+# Speech stays up an hour, so live mode does not go cold in the middle of a session. Core waits a minute for speech
+# and 10 s per camera picture; a cold start takes about 10 to 20 s and 5 to 10 s. They may scale only these two.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: wakeproxy, namespace: athena }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: wakeproxy, namespace: athena }
+rules:
+  - { apiGroups: [apps], resources: [deployments], resourceNames: [speech, pose], verbs: [get] }
+  - { apiGroups: [apps], resources: [deployments/scale], resourceNames: [speech, pose], verbs: [get, patch] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: wakeproxy, namespace: athena }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: wakeproxy }
+subjects: [{ kind: ServiceAccount, name: wakeproxy, namespace: athena }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: wake-speech, namespace: athena }
+spec:
+  selector: { matchLabels: { app: wake-speech } }
+  template:
+    metadata:
+      labels: { app: wake-speech }
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: wakeproxy
+      securityContext: { runAsNonRoot: true, runAsUser: 65534 }
+      containers:
+        - name: wakeproxy
+          image: kratos:5000/wakeproxy@sha256:8f15b19867f93d5983f750cd9d1b2666c95f20e623d52fa1479967cdfc20a14e # 0.1.0
+          args: ["-namespace", "athena", "-deployment", "speech", "-idle", "60m", "-route", ":8080=http://speech-backend"]
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /_wakeproxy/healthz, port: 8080 } }
+          resources: { requests: { cpu: 5m, memory: 16Mi }, limits: { memory: 64Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: wake-pose, namespace: athena }
+spec:
+  selector: { matchLabels: { app: wake-pose } }
+  template:
+    metadata:
+      labels: { app: wake-pose }
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: wakeproxy
+      securityContext: { runAsNonRoot: true, runAsUser: 65534 }
+      containers:
+        - name: wakeproxy
+          image: kratos:5000/wakeproxy@sha256:8f15b19867f93d5983f750cd9d1b2666c95f20e623d52fa1479967cdfc20a14e # 0.1.0
+          args: ["-namespace", "athena", "-deployment", "pose", "-route", ":8080=http://pose-backend"]
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /_wakeproxy/healthz, port: 8080 } }
+          resources: { requests: { cpu: 5m, memory: 16Mi }, limits: { memory: 64Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
 ---
 apiVersion: v1
 kind: Service
@@ -594,7 +667,7 @@ spec:
   podSelector: { matchLabels: { app: core } }
   policyTypes: [Egress]
   egress:
-    - to: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [mcp-web, mcp-sources, mcp-everyday, mcp-notes, memory, notify, files, speech, pose, mcp-cluster-read, mcp-cluster-act] }] } }]
+    - to: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [mcp-web, mcp-sources, mcp-everyday, mcp-notes, memory, notify, files, wake-speech, wake-pose, mcp-cluster-read, mcp-cluster-act] }] } }]
       ports: [{ port: 8080 }]
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: llm } } }]
       ports: [{ port: 8080 }]
@@ -606,11 +679,33 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: tools-in, namespace: athena }
 spec:
-  podSelector: { matchExpressions: [{ key: app, operator: In, values: [mcp-web, mcp-sources, mcp-everyday, mcp-notes, memory, notify, files, speech, pose, mcp-cluster-read, mcp-cluster-act] }] }
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [mcp-web, mcp-sources, mcp-everyday, mcp-notes, memory, notify, files, wake-speech, wake-pose, mcp-cluster-read, mcp-cluster-act] }] }
   policyTypes: [Ingress]
   ingress:
     - from: [{ podSelector: { matchLabels: { app: core } } }]
       ports: [{ port: 8080 }]
+---
+# Speech and pose only from their wake proxies; the proxies out to them and to the Kubernetes API (by port).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: speech-pose-in, namespace: athena }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [speech, pose] }] }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [wake-speech, wake-pose] }] } }]
+      ports: [{ port: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: wakeproxy-out, namespace: athena }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [wake-speech, wake-pose] }] }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [speech, pose] }] } }]
+      ports: [{ port: 8080 }]
+    - ports: [{ port: 6443 }]
 ---
 # Public internet only (mcp-web also checks every address it connects to), plus SearXNG.
 apiVersion: networking.k8s.io/v1

@@ -1,0 +1,14 @@
+#!/bin/sh
+# usage: scripts/diagram [-check]   render docs/connections.mmd to docs/connections.svg (mermaid-cli).
+# With -check it only compiles the diagram, into a temporary file, and fails if it does not compile (scripts/check).
+set -eu
+cd "$(dirname "$0")/.."
+command -v mmdc >/dev/null || exec nix shell nixpkgs#mermaid-cli -c "$0" "$@"
+src=docs/connections.mmd
+out=docs/connections.svg
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+[ "${1:-}" = -check ] && out=$tmp/check.svg
+# mmdc drives a headless Chromium; as root (CI containers) it needs --no-sandbox
+echo '{"args":["--no-sandbox"]}' > "$tmp/puppeteer.json"
+mmdc -q -p "$tmp/puppeteer.json" -i "$src" -o "$out" -b white
+[ "${1:-}" = -check ] || echo "wrote $out"

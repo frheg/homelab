@@ -168,7 +168,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: allow-ui, namespace: neo4j }
 spec:
-  podSelector: { matchLabels: { app: neo4j } }
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [neo4j, wake-neo4j] }] } # the UI reaches Neo4j through its wake proxy
   policyTypes: [Ingress]
   ingress:
     - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
