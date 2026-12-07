@@ -30,7 +30,7 @@ spec:
         runAsUser: 65534
       containers:
         - name: llama-swap
-          image: kratos:5000/llama-swap@sha256:5d6d98694c083207842b6f89e7ae4d439ec9723d8b50b2a431fa4153cf796c70 # same as llm
+          image: kratos:5000/llama-swap@sha256:121c312ff4b8e1f3fbfc7cb5a05080444aa6bee819a9ef5fbc25b0c05c93a47e # same as llm
           args: ["-config", "/app/config.yaml", "-listen", ":8080"]
           env:
             - { name: HOME, value: /tmp }
@@ -39,7 +39,7 @@ spec:
             httpGet: { path: /health, port: 8080 }
           resources:
             # same as llm (llm.yaml): a confidential model may keep its experts in RAM too
-            requests: { cpu: "2", memory: 14Gi }
+            requests: { cpu: "2", memory: 13Gi }
             limits: { memory: 25Gi, nvidia.com/gpu-0: "1" }
           securityContext:
             allowPrivilegeEscalation: false

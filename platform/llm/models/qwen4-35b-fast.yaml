@@ -1,0 +1,9 @@
+# qwen4-35b with a 256k context: a little faster on short answers (135-139 tok/s, against 125-127 at 512k), the same
+# up to 232k deep (123 tok/s there). Measured 2026-12-07, docs/llm-benchmarks-2026-12.md. Details: qwen4-35b.yaml.
+runtime: gpu
+params: 35 # total, in billions
+description: "Fast: qwen4-35b with a 256k context, Basalt (~137 tok/s), sees images"
+ttl: 600
+cmd: >-
+  basalt serve /models/Qwen4-35B-A3B-NVFP4.basalt --max-context 262144 --kv int8 --vision dynamic
+  --alias qwen4-35b-fast --resident-budget-gib 8 --max-running 4 --host 127.0.0.1 --port 9999

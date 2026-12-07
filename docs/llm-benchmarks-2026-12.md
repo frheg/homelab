@@ -52,3 +52,9 @@ expert cache went from 55-66 to 71-79 tok/s. Check after any hardware change:
   power, so a higher limit gains nothing.
 - **RAM is the limit** for the longest contexts: Basalt at 1M and Strata need more than the pod's 25 GB next to the
   cluster.
+- **Basalt takes the host's free RAM**: it sizes its RAM expert tier from the whole machine's free RAM less 2 GiB, not
+  from the pod's limit. Unbounded it held 21-23 GiB and, beside an image build, ran kratos out of memory (2026-12-07
+  23:59, the kernel killed it and k3s restarted). `--resident-budget-gib 8` holds 8 GiB of experts in RAM and reads the
+  rest from the pack: 12.6 GiB peak at full speed. 4 GiB: 9.1 GiB, 6-35% slower. `--max-running 4` (default 64 slots)
+  saves about 1.5 GiB more.
+- **After a swap** from a llama.cpp model back to Basalt, the first answer or two run at ~85 tok/s, then 125-135 again.

@@ -40,8 +40,8 @@ models:
         metadata:
             context_length: 65536
     qwen4-35b:
-        description: 'Default: general-purpose, agentic tool use, sees images, 512k context (q4_0 KV), experts partly in RAM'
-        cmd: /app/llama-server --port 9999 -m /models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf -ot per_layer_token_embd=CPU -ngl 999 --n-cpu-moe 25 --ctx-size 524288 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+        description: 'Default: general-purpose, agentic tool use, sees images, 512k context, Basalt (~125 tok/s)'
+        cmd: basalt serve /models/Qwen4-35B-A3B-NVFP4.basalt --max-context 524288 --kv int8 --vision dynamic --alias qwen4-35b --resident-budget-gib 8 --max-running 4 --host 127.0.0.1 --port 9999
         proxy: http://127.0.0.1:9999
         ttl: 600
         metadata:

@@ -34,12 +34,17 @@
         href: /panel/
         description: Panel, profile hackathon (or profctl up hackathon / profctl down hackathon)
 - Services:
-    - llama.cpp:
+    - LLM gateway:
         href: http://kratos:8401/ui/
-        description: The model gateway (llama-swap). Models, activity, logs. Opening it does not take the GPU
+        description: llama-swap with Basalt and llama.cpp. Models, activity, logs. Down while the GPU is reserved or held by another consumer; opening it does not take the GPU
         namespace: llm
         podSelector: app=llm
         showStats: true
+    - Basalt (qwen4-35b):
+        href: http://kratos:8401/upstream/qwen4-35b/
+        description: Basalt's own page through the gateway, live decode and prompt speed, where the experts sit, logs. Loads qwen4-35b if another model is loaded
+        namespace: llm
+        podSelector: app=llm
     - Qdrant:
         href: http://kratos:8402/dashboard
         description: Vector database. Collections, points, search

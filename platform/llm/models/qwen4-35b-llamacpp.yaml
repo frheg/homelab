@@ -1,0 +1,23 @@
+# Fallback for qwen4-35b on llama.cpp, should Basalt misbehave (switch the default back by moving the confidential
+# flag and Athena's MODEL here). Unsloth UD-IQ4_XS from unsloth/Qwen4-35B-A3B-GGUF (file 1 sha256 513d029c..., the
+# n-gram table as file 2, IQ4_NL, 10.7 GiB, sha256 419b9385...), mmproj BF16 (sha256 db3ccef7...).
+# The n-gram table stays off the GPU (-ot per_layer_token_embd=CPU) and is read from disk on demand (llama.cpp's lazy
+# mode): a few rows per token. Keeping it in RAM measured slower (it pushes expert pages out of the pod's RAM).
+# All experts in RAM (--cpu-moe), with a 7 GiB expert cache on the GPU (--moe-cache-mib) for the ones in use.
+# q8_0 KV: since PR 33682 (llama.cpp master 307ffd8) the sparse attention reads only its ~2048 picked cells from a q8_0
+# cache too; with q4_0 it reads every cell, and generation fell to 7.5 tok/s at 232k deep.
+# Measured 2026-12-07 on the 5060 Ti at PCIe 5.0 x8 (docs/llm-benchmarks-2026-12.md), 256k:
+#   short 61-79 tok/s, images 64-66; 400-token answers at 32k/110k/232k deep: 70/66/58 tok/s; prompt reading ~950 tok/s;
+#   15.3 GiB VRAM. 512k does not fit (out of VRAM on the first request even with a 3.5 GiB cache). --ubatch-size 2048
+#   doubles prompt reading at 128k but does not fit at 256k. MTP drafting, P-core pinning, --load-mode none and a
+#   bigger expert cache gained nothing or 1-2 tok/s.
+# --cache-ram 2048: llama-server keeps old conversations' state in RAM, 8 GiB by default, several GB each at this size.
+runtime: gpu
+params: 35 # total, in billions
+description: "Fallback: qwen4-35b on llama.cpp, 256k context (~70 tok/s), sees images"
+ttl: 600
+cmd: >-
+  /app/llama-server --port 9999 -m /models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf
+  -ot per_layer_token_embd=CPU -ngl 999 --fit off --cpu-moe --moe-cache-mib 7168 --moe-cache-cpu-share 0.0
+  --ctx-size 262144 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0
+  --cache-ram 2048 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0

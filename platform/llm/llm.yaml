@@ -1,6 +1,6 @@
 # Shared LLM gateways (llama-swap). One model is loaded at a time per gateway, others
 # swap in on demand. Projects call a gateway and never run their own llama.
-#   llm      GPU models (VRAM and RAM split). A gpuctl consumer, http://llm.llm
+#   llm      GPU models (VRAM and RAM split), on Basalt (qwen4-35b) or llama.cpp (the rest). A gpuctl consumer, http://llm.llm
 #   llm-cpu  small CPU-only models (under 10B, checked by llmconf), http://llm-cpu.llm. Off while it has none.
 # The rule: one LLM at a time on the GPU, never two; only a small model may run on the CPU next to it.
 # Models are one file each in models/, the two configs are generated: services/llmconf.
@@ -32,7 +32,7 @@ spec:
         runAsUser: 65534
       containers:
         - name: llama-swap
-          image: kratos:5000/llama-swap@sha256:5d6d98694c083207842b6f89e7ae4d439ec9723d8b50b2a431fa4153cf796c70 # v275 on llama.cpp b12974, built here (services/llama-swap)
+          image: kratos:5000/llama-swap@sha256:121c312ff4b8e1f3fbfc7cb5a05080444aa6bee819a9ef5fbc25b0c05c93a47e # v275 with Basalt v0.7.1 and llama.cpp 307ffd8, built here (services/llama-swap)
           args: ["-config", "/app/config.yaml", "-listen", ":8080"]
           env:
             - { name: HOME, value: /tmp }
@@ -40,10 +40,13 @@ spec:
           readinessProbe:
             httpGet: { path: /health, port: 8080 }
           resources:
-            # qwen4-35b keeps ~13G of experts in RAM plus its n-gram table in page cache (up to 11.5G, reclaimable).
-            # Below the ~26G all pods share (docs/monitoring.md); the request is what a big model really holds, so
-            # eviction under memory pressure takes pods further over their request first.
-            requests: { cpu: "2", memory: 14Gi }
+            # qwen4-35b (Basalt) holds 12.6G at its peak: 8G of experts in RAM (--resident-budget-gib, see its model
+            # file: unbounded it takes all free RAM of the host) and its own buffers; the rest of its experts and the
+            # n-gram table are read from the pack through the page cache (reclaimable). The llama.cpp models hold up to
+            # ~17G of experts in RAM (qwen4-35b-llamacpp). Below the ~26G all pods share (docs/monitoring.md); the
+            # request is what the default model really holds, so eviction under memory pressure takes pods further
+            # over their request first.
+            requests: { cpu: "2", memory: 13Gi }
             limits: { memory: 25Gi, nvidia.com/gpu-0: "1" }
           securityContext:
             allowPrivilegeEscalation: false
