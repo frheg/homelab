@@ -6,4 +6,4 @@ description: "Fast: qwen4-35b with a 256k context, Basalt (~137 tok/s), sees ima
 ttl: 600
 cmd: >-
   basalt serve /models/Qwen4-35B-A3B-NVFP4.basalt --max-context 262144 --kv int8 --vision dynamic
-  --alias qwen4-35b-fast --resident-budget-gib 8 --max-running 4 --host 127.0.0.1 --port 9999
+  --alias qwen4-35b-fast --resident-budget-gib 8 --max-running 4 --allowed-host '*' --host 127.0.0.1 --port 9999

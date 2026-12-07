@@ -25,5 +25,5 @@ description: "Default: general-purpose, agentic tool use, sees images, 512k cont
 ttl: 600
 cmd: >-
   basalt serve /models/Qwen4-35B-A3B-NVFP4.basalt --max-context 524288 --kv int8 --vision dynamic --alias qwen4-35b
-  --resident-budget-gib 8 --max-running 4
+  --resident-budget-gib 8 --max-running 4 --allowed-host '*'
   --host 127.0.0.1 --port 9999
