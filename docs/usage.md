@@ -140,13 +140,13 @@ clash with it. Packages with a lock file: `uv sync` in run.sh, `npm ci` for Node
 
 ## Wake on request
 
-Calling `http://llm.llm`, `http://strata:8080` or `http://stable-diffusion:1234` takes
+Calling `http://llm.llm` or `http://stable-diffusion:1234` takes
 the GPU for that consumer by itself (gpuproxy asks gpuctl), then forwards the request.
 If you reserved the GPU or another consumer has an active lease, the call returns 503
 with `Retry-After: 30` and the reason in the body.
 
-Neo4j stops while strata holds the GPU (they do not fit in RAM together) and starts again
-afterwards. Do not start it by hand in between: gpuctl stops it again within seconds.
+Services without a GPU that sleep when unused (makeup-search, neo4j, Athena speech and pose) have a wake
+proxy instead (`services/wakeproxy`): the first call starts them, a browser sees a page that reloads until they are up.
 
 ## The panel
 

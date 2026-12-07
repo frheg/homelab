@@ -22,7 +22,7 @@ Pod total is about 26 Gi and 13.5 cores (`docs/monitoring.md`). Host: i5-14400F,
 | UIs (Homepage, Headlamp, panel) and registry | infra | platform-ui, registry | gpuctl (panel) | - | ~0.9 Gi total | ~0.2 Gi | always on | internal |
 | Postgres 17 | default | postgres | - | - | 2 Gi | small | profile | internal |
 | Qdrant | default | qdrant | - | - | 8 Gi | 79 Mi | profile | internal |
-| Neo4j | default, soft dependency | neo4j | - | - | 2 Gi | 0 asleep, ~0.6 Gi up | wakeproxy (15 min idle), pauses while Strata runs | internal |
+| Neo4j | default, soft dependency | neo4j | - | - | 2 Gi | 0 asleep, ~0.6 Gi up | wakeproxy (15 min idle) | internal |
 | SearXNG | default | searxng | - | - | 512 Mi | 128 Mi | profile | public |
 | llm (llama.cpp via llama-swap, GPU) | default consumer | llm | gpuctl | yes | 24 Gi | 355 Mi | gpuproxy | internal |
 | llm-cpu (small CPU-only models under 10B: bge-m3 embeddings) | default | llm | - | - | 8 Gi | 1 | model loads on demand, unloads after 30 min | internal |
@@ -30,7 +30,6 @@ Pod total is about 26 Gi and 13.5 cores (`docs/monitoring.md`). Host: i5-14400F,
 | Makeup Search, synthetic (`/makeup-demo/`) | default | makeup-demo | llm | via llm | 2 Gi | 0 asleep, ~0.1 Gi up | wakeproxy (15 min idle) | public |
 | Makeup Search, real Odfjell data (`/makeup/`) | default | makeup | llm-confidential | via llm-confidential | 8 Gi | 0 asleep, ~0.9 Gi up | wakeproxy (15 min idle) | confidential |
 | Hackathon app (`/hackathon/`, FORCE VibeCode 2026-11-19..20): runs ~/Documents/hackathon-force/app from disk | default | hackathon | llm, llm-cpu, Postgres, Qdrant, SearXNG, internet | via llm | 4 Gi | measure | profile hackathon | internal |
-| Strata | interactive consumer, hard preempt | homelab | gpuctl | yes | 22 Gi | 0 | gpuproxy, 25 min start | internal |
 | Stable Diffusion | interactive consumer, hard preempt | homelab | gpuctl | yes | 24 Gi | 0 | gpuproxy | internal |
 
 ## Planned

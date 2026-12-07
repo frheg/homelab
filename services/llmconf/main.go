@@ -1,7 +1,9 @@
 // llmconf builds the llama-swap configs from one file per model.
 //
 //	platform/llm/models/<name>.yaml        runtime: gpu|cpu, params (total, in billions), description, ttl, cmd,
-//	                                       confidential (optional). A cpu model must be under 10B.
+//	                                       confidential (optional). A cpu model must be under 10B. cmd runs llama.cpp
+//	                                       (/app/llama-server -m /models/<file>) or Basalt (basalt serve /models/<file>),
+//	                                       GPU only; both listen on --port 9999.
 //	platform/llm/config-gpu.yaml           generated, models with runtime gpu
 //	platform/llm/config-cpu.yaml           generated, models with runtime cpu
 //	platform/llm/config-confidential.yaml  generated, gpu models marked confidential, for the llm-confidential
@@ -92,14 +94,26 @@ func validate(name string, m model) []string {
 	if !strings.Contains(m.Cmd, "--port 9999") {
 		add("cmd must listen on --port 9999, the generated proxy points there")
 	}
-	if !strings.Contains(m.Cmd, "-m /models/") {
+	basalt := isBasalt(m.Cmd)
+	switch {
+	case basalt && m.Runtime != "gpu":
+		add("basalt runs on the GPU only: runtime must be gpu")
+	case basalt && !strings.Contains(m.Cmd, "basalt serve /models/"):
+		add("cmd must serve a file under /models: basalt serve /models/<file>.basalt")
+	case !basalt && !strings.Contains(m.Cmd, "-m /models/"):
 		add("cmd must load a file with -m /models/<file>")
 	}
 	return bad
 }
 
-// contextLength is the context one request gets: --ctx-size, split between the slots when --parallel sets more than
-// one (unless --kv-unified shares it). 0 when the command does not set it.
+// isBasalt: the model runs on Basalt (`basalt serve`), not llama.cpp. Both engines are in the gateway image.
+func isBasalt(cmd string) bool {
+	f := strings.Fields(cmd)
+	return len(f) > 1 && strings.HasSuffix(f[0], "basalt") && f[1] == "serve"
+}
+
+// contextLength is the context one request gets: --ctx-size (llama.cpp) or --max-context (Basalt), split between the
+// slots when --parallel sets more than one (unless --kv-unified shares it). 0 when the command does not set it.
 func contextLength(cmd string) int {
 	f := strings.Fields(cmd)
 	ctx, slots, unified := 0, 1, false
@@ -115,7 +129,7 @@ func contextLength(cmd string) int {
 			continue
 		}
 		switch a {
-		case "--ctx-size", "-c":
+		case "--ctx-size", "-c", "--max-context": // llama.cpp; Basalt (every slot can reach all of it)
 			ctx = n
 		case "--parallel", "-np":
 			slots = n

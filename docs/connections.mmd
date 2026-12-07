@@ -40,7 +40,7 @@ flowchart LR
     speaker["athena-speaker"]:::host
     jblkeep["jbl-keepalive + PipeWire"]:::host
     camview["camview-web 127.0.0.1:8410 (webcam page)"]:::host
-    disk[("/srv: models, strata, neo4j, makeup, registry, postgres")]:::data
+    disk[("/srv: models, neo4j, makeup, registry, postgres")]:::data
   end
 
   %% ---------- the cluster ----------
@@ -61,7 +61,7 @@ flowchart LR
 
     subgraph LLM["llm"]
       gpproxyllm["gpuproxy-llm (svc llm)"]
-      llm["llm: llama-swap + llama.cpp (+ Strata) (svc llm-backend)"]:::sleep
+      llm["llm: llama-swap with Basalt (qwen4-35b) + llama.cpp (svc llm-backend)"]:::sleep
       llmcpu["llm-cpu: llama-swap CPU (bge-m3 embeddings)"]
     end
     subgraph LLMC["llm-confidential"]
@@ -103,9 +103,7 @@ flowchart LR
       mkreal["makeup-search real (Odfjell)"]:::sleep
     end
 
-    subgraph HL["homelab, hackathon, subsurface-evidence"]
-      gpstrata["gpuproxy-strata"]
-      strata["strata (old, Flash-Next coder)"]:::sleep
+    subgraph HL["homelab (stable diffusion), hackathon, subsurface-evidence"]
       gpsd["gpuproxy-stable-diffusion"]
       sd["stable-diffusion"]:::sleep
       hack["hackathon app"]:::sleep
@@ -141,7 +139,7 @@ flowchart LR
   traefik -->|/makeup| wmkreal
   traefik -->|/home /panel /headlamp| homepage & panel & headlamp
   traefik -->|/grafana, :8406, :8407| grafana & victoria & alertm
-  traefik -->|:8401 llama-swap UI| llm
+  traefik -->|:8401 llama-swap UI, /upstream/qwen4-35b Basalt page| llm
   traefik -->|:8402| qdrant
   traefik -->|:8403 + Bolt 7687| wneo4j
   traefik -->|:8404| searxng
@@ -157,17 +155,13 @@ flowchart LR
   %% ---------- GPU: one LLM at a time ----------
   gpproxyllm -->|acquire| gpuctl
   gpproxyconf -->|acquire| gpuctl
-  gpstrata -->|acquire| gpuctl
   gpsd -->|acquire| gpuctl
-  gpuctl -->|scale 0/1| llm & llmconf & strata & sd
-  gpuctl -.->|pause while strata runs| neo4j
+  gpuctl -->|scale 0/1| llm & llmconf & sd
   gpproxyllm --> llm
   gpproxyconf --> llmconf
-  gpstrata --> strata
   gpsd --> sd
   llm ==> gpu
   llmconf ==> gpu
-  strata ==> gpu
   sd ==> gpu
   docker ==>|benchmarks| gpu
   llm -->|models, n-gram table| disk

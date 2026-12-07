@@ -20,14 +20,12 @@ kind: Deployment
 metadata:
   name: neo4j
   namespace: neo4j
-  # gpuctl stops this while strata holds the GPU (RAM), and starts it again after.
-  labels: { gpu.kratos/yields-to: strata }
 spec:
   strategy: { type: Recreate }
   selector: { matchLabels: { app: neo4j } }
   template:
     metadata:
-      labels: { app: neo4j, gpu.kratos/yields-to: strata }
+      labels: { app: neo4j }
     spec:
       enableServiceLinks: false
       # a large database can need minutes to recover after an unclean stop
@@ -99,7 +97,7 @@ spec:
     - { name: bolt, port: 7687, targetPort: 7687 }
 ---
 # ---------- wake proxy: starts Neo4j on a request or connection, stops it after 15 minutes idle ----------
-# It may scale only this Deployment, and leaves it stopped while gpuctl has paused it for a GPU consumer.
+# It may scale only this Deployment (and would leave it stopped if gpuctl ever paused it for a GPU consumer).
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: wakeproxy, namespace: neo4j }

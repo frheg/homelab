@@ -67,6 +67,32 @@ func TestOtherMistakesAreRejected(t *testing.T) {
 	}
 }
 
+const basaltModel = "runtime: gpu\nparams: 35\ndescription: d\nttl: 600\ncmd: >-\n  basalt serve /models/q.basalt\n  --max-context 524288 --kv int8 --host 127.0.0.1 --port 9999\n"
+
+func TestBasaltModelsAreAccepted(t *testing.T) {
+	d := t.TempDir()
+	write(t, d, "q", basaltModel)
+	out, bad, err := build(d)
+	if err != nil || len(bad) > 0 {
+		t.Fatalf("err=%v bad=%v", err, bad)
+	}
+	g := string(out["config-gpu.yaml"])
+	if !strings.Contains(g, "cmd: basalt serve /models/q.basalt --max-context 524288") || !strings.Contains(g, "context_length: 524288") {
+		t.Errorf("basalt model not generated as expected:\n%s", g)
+	}
+	for name, body := range map[string]string{
+		"outside /models": strings.Replace(basaltModel, "/models/q.basalt", "/tmp/q.basalt", 1),
+		"on the cpu":      strings.Replace(basaltModel, "runtime: gpu", "runtime: cpu", 1),
+		"other port":      strings.Replace(basaltModel, "--port 9999", "--port 8080", 1),
+	} {
+		d := t.TempDir()
+		write(t, d, "q", body)
+		if _, bad, _ := build(d); len(bad) == 0 {
+			t.Errorf("%s: mistake not caught", name)
+		}
+	}
+}
+
 func TestNoModelsIsAnError(t *testing.T) {
 	if _, _, err := build(t.TempDir()); err == nil {
 		t.Fatal("empty directory must fail, a check that sees nothing must not pass")
@@ -117,6 +143,7 @@ func TestContextLengthIsPublished(t *testing.T) {
 		"/app/llama-server --port 9999 -m /models/a.gguf -c 65536 -np 4":                 16384,
 		"/app/llama-server --port 9999 -m /models/a.gguf -c 65536 -np 4 --kv-unified":    65536,
 		"/app/llama-server --port 9999 -m /models/a.gguf":                                0,
+		"basalt serve /models/q.basalt --max-context 524288 --kv int8 --port 9999":       524288,
 	} {
 		if got := contextLength(cmd); got != want {
 			t.Errorf("%s: %d, want %d", cmd, got, want)
