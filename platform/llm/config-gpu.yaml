@@ -86,10 +86,10 @@ models:
         ttl: 600
         metadata:
             context_length: 262144
-    qwen4-35b-llamacpp:
-        description: 'Fallback: qwen4-35b on llama.cpp, 256k context (~70 tok/s), sees images'
-        cmd: /app/llama-server --port 9999 -m /models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf -ot per_layer_token_embd=CPU -ngl 999 --fit off --cpu-moe --moe-cache-mib 7168 --moe-cache-cpu-share 0.0 --ctx-size 262144 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 2048 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+    qwen4-35b-ora:
+        description: 'Fallback: qwen4-35b on llama.cpp (Ora 2.6bpw), 128k context (~104 tok/s), sees images'
+        cmd: /app/llama-server --port 9999 -m /models/ora/Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf -ngl 999 --fit off --ctx-size 131072 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 2048 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
         proxy: http://127.0.0.1:9999
         ttl: 600
         metadata:
-            context_length: 262144
+            context_length: 131072

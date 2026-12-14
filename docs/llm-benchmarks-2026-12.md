@@ -29,7 +29,8 @@ expert cache went from 55-66 to 71-79 tok/s. Check after any hardware change:
 | Basalt v0.7.1, 1M | 124-130 | 156 | 131 | 118 | 113 | 59 | 1,170 at 450k; a 900k prompt does not fit its KV pool |
 | Strata 0.2.27 on the UD-IQ4_XS GGUF, 128k | 119-124 | 139 | - | 113.5 | - | - | 3,750 |
 | Strata Compact pack (lower quality), 256k | 97-101 | none | - | 91.5 | 75.9 | - | 1,800-2,000 |
-| llama.cpp master 307ffd8, q8_0 KV, 7 GiB expert cache, 256k (qwen4-35b-llamacpp) | 61-79 | 64-66 | 70 | 66 | 58 | - | 880-1,025 |
+| **Ora 2.6bpw GGUF, llama.cpp master 307ffd8, all on the GPU, q8_0 KV, 128k (qwen4-35b-ora)** | 103-105 | 107 | 93 | 84 | - | - | 2,500-2,700 |
+| llama.cpp master 307ffd8, q8_0 KV, 7 GiB expert cache, 256k (the old fallback) | 61-79 | 64-66 | 70 | 66 | 58 | - | 880-1,025 |
 | llama.cpp b12974, f16 KV, 7-8.5 GiB expert cache, 128k | 75-81 | 63-66 | - | 64-66 | - | - | 930-1,870 |
 | Strata Balanced pack, 128k/256k | 42-51 | none | - | 34.6 | 26.1 | - | 545-734 |
 | Before (llama.cpp b12974, q4_0 KV, n-cpu-moe 25, 512k) | 50-54 | 49-53 | - | - | 7.5 | - | ~850 |
@@ -58,3 +59,12 @@ expert cache went from 55-66 to 71-79 tok/s. Check after any hardware change:
   rest from the pack: 12.6 GiB peak at full speed. 4 GiB: 9.1 GiB, 6-35% slower. `--max-running 4` (default 64 slots)
   saves about 1.5 GiB more.
 - **After a swap** from a llama.cpp model back to Basalt, the first answer or two run at ~85 tok/s, then 125-135 again.
+
+## Ora 2.6bpw (2026-12-14)
+
+`oracomputing/Qwen4-35B-A3B-Ora-GGUF` 2.6bpw: 11.9 GB of weights fit the card with no expert offload (14.4 GiB VRAM at
+128k). Short 103-105 tok/s, image 107; 400-token answers at 32k/64k/110k deep 93/89/84; prompt reading 2,500-2,700
+tok/s; the code was found every time. Loading the n-gram table into RAM (`--lazy-mode off`) changed nothing; MTP
+drafting was slower on short answers (93-100) and costs 1.2 GiB. 256k and `--ubatch-size 2048` did not start (VRAM).
+It replaced the IQ4_XS fallback (61-79 short, 58 at 232k) as `qwen4-35b-ora`; Basalt stays about 25% faster on short
+answers and 45% at 110k deep. Quality is Ora's claim (97.9% of the original), not measured here.

@@ -42,8 +42,8 @@ spec:
           resources:
             # qwen4-35b (Basalt) holds 12.6G at its peak: 8G of experts in RAM (--resident-budget-gib, see its model
             # file: unbounded it takes all free RAM of the host) and its own buffers; the rest of its experts and the
-            # n-gram table are read from the pack through the page cache (reclaimable). The llama.cpp models hold up to
-            # ~17G of experts in RAM (qwen4-35b-llamacpp). Below the ~26G all pods share (docs/monitoring.md); the
+            # n-gram table are read from the pack through the page cache (reclaimable). The llama.cpp models (qwen4-35b-ora
+            # keeps all weights on the GPU) hold little in RAM. Below the ~26G all pods share (docs/monitoring.md); the
             # request is what the default model really holds, so eviction under memory pressure takes pods further
             # over their request first.
             requests: { cpu: "2", memory: 13Gi }

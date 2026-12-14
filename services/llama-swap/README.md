@@ -5,7 +5,7 @@ The GPU gateway image (`platform/llm`): llama-swap with two engines, started per
 - **Basalt** (`basalt serve`, github.com/jesdga95/basalt): Qwen4-35B-A3B in NVFP4, about 125 to 139 tok/s and almost
   flat up to 232k tokens deep on the RTX 5060 Ti, prompt reading about 9,000 tok/s (measured 2026-12-07,
   docs/llm-benchmarks-2026-12.md). Blackwell (sm_120) only. Its image is the base of this one.
-- **llama.cpp** (`llama-server`): every other model, and `qwen4-35b-llamacpp`, the fallback for Qwen4.
+- **llama.cpp** (`llama-server`): every other model, and `qwen4-35b-ora`, the fallback for Qwen4 (Ora 2.6bpw GGUF, all on the GPU).
 
 Current: llama-swap v275, Basalt v0.7.1 (only the `qwen4exp` engine), llama.cpp master 307ffd8 (2026-12-07, has
 PR 33682: sparse attention for a q8_0 KV cache, needed by qwen4exp), all on CUDA 13.4.3, built 2026-12-07.

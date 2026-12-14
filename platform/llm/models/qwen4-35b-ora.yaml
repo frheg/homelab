@@ -1,0 +1,21 @@
+# Fallback for qwen4-35b on llama.cpp, should Basalt misbehave (switch the default back by moving the confidential
+# flag and Athena's MODEL here). Ora Computing's 2.6bpw GGUF (oracomputing/Qwen4-35B-A3B-Ora-GGUF, Apache-2.0): a
+# per-layer mix of GGUF types, 11.9 GB of weights, so ALL of it fits the 16 GB card (no expert offload). File 1 sha256
+# 76d60580..., file 2 (the n-gram table, IQ4_NL, Unsloth's, 11.5 GB) sha256 419b9385...; both in /srv/models/ora/. The
+# vision file is the BF16 mmproj shared with the other Qwen4 entries (sha256 db3ccef7...).
+# The n-gram table is read from disk on demand (lazy mode, the default): keeping it in RAM measured the same.
+# q8_0 KV (PR 33682, llama.cpp master 307ffd8). MTP drafting measured slower on short answers and costs 1.2 GiB VRAM,
+# so it is off. Measured 2026-12-14 on the 5060 Ti at PCIe 5.0 x8 (docs/llm-benchmarks-2026-12.md), 128k:
+#   short 103-105 tok/s, images 107; 400-token answers at 32k/64k/110k deep: 93/89/84 tok/s; prompt reading
+#   2,500-2,700 tok/s; 14.4 GiB VRAM. 256k does not start (out of VRAM with MTP; 256k without it was not tried) and
+#   --ubatch-size 2048 does not fit.
+# Quality is Ora's claim (97.9% of the original on five benchmarks, run in vLLM on the dequantized file), not measured here.
+# --cache-ram 2048: llama-server keeps old conversations' state in RAM, 8 GiB by default.
+runtime: gpu
+params: 35 # total, in billions
+description: "Fallback: qwen4-35b on llama.cpp (Ora 2.6bpw), 128k context (~104 tok/s), sees images"
+ttl: 600
+cmd: >-
+  /app/llama-server --port 9999 -m /models/ora/Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf --mmproj /models/Qwen4-35B-A3B-mmproj-BF16.gguf
+  -ngl 999 --fit off --ctx-size 131072 --batch-size 2048 --ubatch-size 512 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0
+  --cache-ram 2048 --parallel 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0

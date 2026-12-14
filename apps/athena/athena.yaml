@@ -46,11 +46,11 @@ spec:
             - { name: MEMORY_TOKEN, valueFrom: { secretKeyRef: { name: athena, key: TOKEN_MEMORY } } }
             - { name: FILES_URL, value: "http://files" }
             - { name: FILES_TOKEN, valueFrom: { secretKeyRef: { name: athena, key: TOKEN_FILES } } }
-            - { name: VISION_MODELS, value: "qwen4-35b,qwen4-35b-fast,qwen4-35b-llamacpp,inkling-2-mini,inkling-2-mini-unsloth,qwen3.6-35b" } # the models that read images (--mmproj or --vision, platform/llm/models)
+            - { name: VISION_MODELS, value: "qwen4-35b,qwen4-35b-fast,qwen4-35b-ora,inkling-2-mini,inkling-2-mini-unsloth,qwen3.6-35b" } # the models that read images (--mmproj or --vision, platform/llm/models)
             # the chat picks a reasoning effort per conversation for these (their templates take reasoning_effort);
             # Qwen4 takes only its own four levels (athena 0.7.2 maps the pick to the nearest one).
             # REASONING_DEFAULT is left at low
-            - { name: REASONING_MODELS, value: "qwen4-35b=off|low|high|xhigh,qwen4-35b-fast=off|low|high|xhigh,qwen4-35b-llamacpp=off|low|high|xhigh,inkling-2-mini,inkling-2-mini-long,inkling-2-mini-unsloth,inkling-2-mini-unsloth-long" }
+            - { name: REASONING_MODELS, value: "qwen4-35b=off|low|high|xhigh,qwen4-35b-fast=off|low|high|xhigh,qwen4-35b-ora=off|low|high|xhigh,inkling-2-mini,inkling-2-mini-long,inkling-2-mini-unsloth,inkling-2-mini-unsloth-long" }
             - { name: TTS_URL, value: "http://speech/v1" }
             - { name: TTS_TOKEN, valueFrom: { secretKeyRef: { name: athena, key: TOKEN_SPEECH } } }
             - { name: POSE_URL, value: "http://pose" }

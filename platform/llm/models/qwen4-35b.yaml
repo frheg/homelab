@@ -8,7 +8,7 @@
 # Measured 2026-12-07 on the 5060 Ti at PCIe 5.0 x8 (docs/llm-benchmarks-2026-12.md), int8 KV, 512k:
 #   short answers 125-127 tok/s; images 178; 400-token answers with the context filled to 32k/110k/232k/450k:
 #   130/122/126/77 tok/s; prompt reading 8,000-9,400 tok/s (2,750 at 450k); 15.1 GiB VRAM. The needle found every time.
-#   llama.cpp with the same model reached 60-80 tok/s at best (qwen4-35b-llamacpp), production before was 7.5 at 232k.
+#   llama.cpp with the same model reached 60-80 tok/s at best (qwen4-35b-ora, 100+ with Ora 2.6bpw), production before was 7.5 at 232k.
 #   1M starts but a 900k prompt does not fit its KV pool in the RAM this pod may use.
 # RAM: Basalt sizes its RAM expert tier from the HOST's free RAM (all of it but 2 GiB), not from this pod's limit: it
 # took 21-23 GiB and, beside an image build, ran kratos out of memory (2026-12-07 23:59, k3s restarted).
