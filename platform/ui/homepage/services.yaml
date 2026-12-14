@@ -19,20 +19,6 @@
               query: sum(kube_pod_status_ready{namespace="athena",condition="true"}) or vector(0)
             - label: Restarts, 1 h
               query: sum(kube_pod_container_status_restarts_total{namespace="athena"} - (kube_pod_container_status_restarts_total{namespace="athena"} offset 1h)) or vector(0)
-- Hackathon:
-    - Hackathon app:
-        href: /hackathon/
-        description: "FORCE VibeCode prototype, three sketches, served from ~/Documents/hackathon-force. On demand: start profile hackathon in the Panel"
-        namespace: hackathon
-        podSelector: app=hackathon
-    - Subsurface Evidence:
-        href: /subsurface-evidence/
-        description: "Evidence engine for green clay on the NCS, served from ~/Documents/hackathon-force/subsurface-evidence. Fine maps wake a GPU worker. On demand: profile subsurface-evidence"
-        namespace: subsurface-evidence
-        podSelector: app=ui
-    - Start or stop:
-        href: /panel/
-        description: Panel, profile hackathon (or profctl up hackathon / profctl down hackathon)
 - Services:
     - LLM gateway:
         href: http://kratos:8401/ui/
@@ -151,6 +137,9 @@
         href: /makeup-demo/
         description: Synthetic data, safe to show
 - Cluster:
+    - Start or stop:
+        href: /panel/
+        description: Panel, profile homelab (or profctl up homelab / profctl down homelab)
     - Headlamp:
         href: /headlamp/
         description: Kubernetes UI (token login)

@@ -24,7 +24,7 @@ home IP. If the VPN is down they fail closed and never go out directly.
 
 ## Design
 
-    athena / hackathon --> searxng (ns searxng) --> gluetun (ns vpn-egress) --> Proton WireGuard --> engines
+    athena --> searxng (ns searxng) --> gluetun (ns vpn-egress) --> Proton WireGuard --> engines
                            HTTP proxy :8888 only
 
 - New namespace `vpn-egress`, labeled `profile.kratos/homelab: "true"` so profctl starts

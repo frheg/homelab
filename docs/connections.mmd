@@ -103,11 +103,9 @@ flowchart LR
       mkreal["makeup-search real (Odfjell)"]:::sleep
     end
 
-    subgraph HL["homelab (stable diffusion), hackathon, subsurface-evidence"]
+    subgraph HL["homelab (stable diffusion)"]
       gpsd["gpuproxy-stable-diffusion"]
       sd["stable-diffusion"]:::sleep
-      hack["hackathon app"]:::sleep
-      subsurf["subsurface-evidence ui, backend, worker"]:::sleep
     end
 
     subgraph MON["monitoring"]
@@ -144,7 +142,6 @@ flowchart LR
   traefik -->|:8403 + Bolt 7687| wneo4j
   traefik -->|:8404| searxng
   traefik -->|:8405| pgweb
-  traefik -->|/hackathon /subsurface-evidence| hack & subsurf
 
   %% ---------- GitOps and images ----------
   github -->|git pull| flux

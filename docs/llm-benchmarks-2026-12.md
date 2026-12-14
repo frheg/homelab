@@ -68,3 +68,19 @@ tok/s; the code was found every time. Loading the n-gram table into RAM (`--lazy
 drafting was slower on short answers (93-100) and costs 1.2 GiB. 256k and `--ubatch-size 2048` did not start (VRAM).
 It replaced the IQ4_XS fallback (61-79 short, 58 at 232k) as `qwen4-35b-ora`; Basalt stays about 25% faster on short
 answers and 45% at 110k deep. Quality is Ora's claim (97.9% of the original), not measured here.
+
+## Swift and Gemma 4 (2026-12-14), tried and not kept
+
+Both run on Basalt v0.7.1 (Gemma needed an image built with `BASALT_MODELS="qwen4exp;gemma4"`), GPU reserved, same method.
+
+| Setup | Short | Image | 24-32k | 49-64k | 87-110k | 184-232k | 450k |
+|---|---|---|---|---|---|---|---|
+| Swift-Qwen4-35B-A3B NVFP4 (ukisai, a fine-tune for shorter reasoning), 512k, int8 KV | 124-133 | 149 | 129 | 122 | 125 | 98 | 48 |
+| Qwen4-35B-A3B NVFP4 stock (qwen4-35b), 512k | 125-127 | 178 | 130 | - | 122 | 126 | 77 |
+| Gemma 4 26B-A4B NVFP4-F8 (jesdga/Gemma-4-Basalt), 256k, fp8 KV | 125-133 | 140 | 85 | 70 | 51 | 32 | - |
+
+Gemma's depths are fewer tokens for the same text (tokenizer). Prompt reading: Gemma 5,000 tok/s at 24k and 1,360 at
+184k; Swift 4,200-8,600. Answer length over six general prompts at the default effort (completion tokens): Swift 8,644,
+stock 9,434, Gemma 7,910; all answers checked were right. Swift's claimed 50% fewer thinking tokens is for agentic
+coding benchmarks and did not show here (8% fewer). Swift ties stock to 110k and is slower deeper; Gemma starts level
+and falls off fast with depth. Neither was added as a model.

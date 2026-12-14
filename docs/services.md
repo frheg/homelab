@@ -1,4 +1,3 @@
-| Subsurface Evidence (`/subsurface-evidence/`): UI, CPU API and a GPU worker for fine maps; runs ~/Documents/hackathon-force/subsurface-evidence from disk | default (worker: interactive consumer) | subsurface-evidence | gpuctl (worker, via gpuproxy), internet (worker first start) | yes (worker) | 3 Gi backend, 8 Gi worker | 0 until a fine map is asked, then ~0.5 GB | profile subsurface-evidence, gpuproxy | internal |
 # Services
 
 Status: draft. One row per service: what it is, how it is scheduled, what it needs.
@@ -29,7 +28,6 @@ Pod total is about 26 Gi and 13.5 cores (`docs/monitoring.md`). Host: i5-14400F,
 | llm-confidential (llama-swap, models marked `confidential`, keeps no captures or logs) | interactive consumer | llm-confidential | gpuctl | yes | 24 Gi | measure | gpuproxy | confidential |
 | Makeup Search, synthetic (`/makeup-demo/`) | default | makeup-demo | llm | via llm | 2 Gi | 0 asleep, ~0.1 Gi up | wakeproxy (15 min idle) | public |
 | Makeup Search, real Odfjell data (`/makeup/`) | default | makeup | llm-confidential | via llm-confidential | 8 Gi | 0 asleep, ~0.9 Gi up | wakeproxy (15 min idle) | confidential |
-| Hackathon app (`/hackathon/`, FORCE VibeCode 2026-11-19..20): runs ~/Documents/hackathon-force/app from disk | default | hackathon | llm, llm-cpu, Postgres, Qdrant, SearXNG, internet | via llm | 4 Gi | measure | profile hackathon | internal |
 | Stable Diffusion | interactive consumer, hard preempt | homelab | gpuctl | yes | 24 Gi | 0 | gpuproxy | internal |
 
 ## Planned
