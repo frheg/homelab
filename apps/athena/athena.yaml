@@ -13,6 +13,7 @@ metadata:
     postgres.kratos/access: "true"
     searxng.kratos/access: "true"
     llm.kratos/access: "true"
+    llm-confidential.kratos/access: "true" # core only (the Private page), see core-out: no other Athena pod has egress to it
     gpu.kratos/access: "true" # mcp-cluster-read (status) and mcp-cluster-act (acquire, release) only, see egress
     monitoring.kratos/access: "true" # mcp-cluster-read's metrics queries
     qdrant.kratos/access: "true" # memory only, see egress
@@ -39,6 +40,10 @@ spec:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: athena, key: DATABASE_URL } } }
             - { name: LLM_URL, value: "http://llm.llm/v1" }
             - { name: LLM_MODEL, value: qwen4-35b }
+            # the Private page: llm-confidential keeps no request logs; its conversations are deleted after a day idle
+            - { name: PRIVATE_LLM_URL, value: "http://llm-confidential.llm-confidential/v1" }
+            - { name: PRIVATE_LLM_MODEL, value: qwen4-35b }
+            - { name: PRIVATE_KEEP, value: 24h }
             - name: TOOL_SERVERS
               value: web=http://mcp-web/mcp,sources=http://mcp-sources/mcp,everyday=http://mcp-everyday/mcp,notes=http://mcp-notes/mcp,memory=http://memory/mcp,notify=http://notify/mcp,files=http://files/mcp,cluster=http://mcp-cluster-read/mcp,cluster_act=http://mcp-cluster-act/mcp
             - { name: TOOL_TOKENS, valueFrom: { secretKeyRef: { name: athena, key: TOOL_TOKENS } } }
@@ -670,6 +675,8 @@ spec:
     - to: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [mcp-web, mcp-sources, mcp-everyday, mcp-notes, memory, notify, files, wake-speech, wake-pose, mcp-cluster-read, mcp-cluster-act] }] } }]
       ports: [{ port: 8080 }]
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: llm } } }]
+      ports: [{ port: 8080 }]
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: llm-confidential } } }]
       ports: [{ port: 8080 }]
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: postgres } } }]
       ports: [{ port: 5432 }]

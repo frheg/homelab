@@ -1,7 +1,8 @@
 // llmconf builds the llama-swap configs from one file per model.
 //
 //	platform/llm/models/<name>.yaml        runtime: gpu|cpu, params (total, in billions), description, ttl, cmd,
-//	                                       confidential (optional). A cpu model must be under 10B. cmd runs llama.cpp
+//	                                       confidential and private-only (optional: private-only = only on the
+//	                                       confidential gateway, not on llm). A cpu model must be under 10B. cmd runs llama.cpp
 //	                                       (/app/llama-server -m /models/<file>) or Basalt (basalt serve /models/<file>),
 //	                                       GPU only; both listen on --port 9999.
 //	platform/llm/config-gpu.yaml           generated, models with runtime gpu
@@ -33,6 +34,7 @@ type model struct {
 	TTL          int     `yaml:"ttl"`
 	Cmd          string  `yaml:"cmd"`
 	Confidential bool    `yaml:"confidential"`
+	PrivateOnly  bool    `yaml:"private-only"` // confidential, and NOT on the normal gateway (its logs and Activity page would keep prompts)
 }
 
 type entry struct {
@@ -85,7 +87,7 @@ func validate(name string, m model) []string {
 	if m.Runtime == "cpu" && m.Params >= 10 {
 		add("runtime cpu is only for models under 10B total parameters (this one has %gB): a big CPU model next to the GPU model starves it of memory and CPU", m.Params)
 	}
-	if m.Confidential && m.Runtime != "gpu" {
+	if (m.Confidential || m.PrivateOnly) && m.Runtime != "gpu" {
 		add("confidential models run on the llm-confidential gateway, which is a gpu gateway: runtime must be gpu")
 	}
 	if m.TTL <= 0 {
@@ -183,8 +185,10 @@ func build(dir string) (map[string][]byte, []string, error) {
 		if n := contextLength(e.Cmd); n > 0 {
 			e.Metadata = map[string]any{"context_length": n} // clients size their prompts by it (Athena compacts)
 		}
-		cfgs[m.Runtime].Models[name] = e
-		if m.Confidential {
+		if !m.PrivateOnly {
+			cfgs[m.Runtime].Models[name] = e
+		}
+		if m.Confidential || m.PrivateOnly {
 			private.Models[name] = e
 		}
 	}

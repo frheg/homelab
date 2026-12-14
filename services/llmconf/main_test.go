@@ -156,3 +156,23 @@ func TestContextLengthIsPublished(t *testing.T) {
 		t.Errorf("no context_length:\n%s", out["config-gpu.yaml"])
 	}
 }
+
+func TestPrivateOnlyModelsAreNotOnTheNormalGateway(t *testing.T) {
+	d := t.TempDir()
+	write(t, d, "secret", gpuModel+"private-only: true\n")
+	out, bad, err := build(d)
+	if err != nil || len(bad) > 0 {
+		t.Fatalf("err=%v bad=%v", err, bad)
+	}
+	if !strings.Contains(string(out["config-confidential.yaml"]), "secret:") {
+		t.Errorf("a private-only model is missing from the confidential gateway")
+	}
+	if strings.Contains(string(out["config-gpu.yaml"]), "secret:") {
+		t.Errorf("a private-only model is on the normal gateway, whose logs would keep its prompts")
+	}
+	d2 := t.TempDir()
+	write(t, d2, "x", cpuModel+"private-only: true\n")
+	if _, bad, _ := build(d2); len(bad) == 0 {
+		t.Fatalf("private-only cpu model passed")
+	}
+}

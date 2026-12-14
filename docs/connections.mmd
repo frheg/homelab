@@ -66,7 +66,7 @@ flowchart LR
     end
     subgraph LLMC["llm-confidential"]
       gpproxyconf["gpuproxy-llm-confidential"]
-      llmconf["llm-confidential (no logs, no captures)"]:::sleep
+      llmconf["llm-confidential (no logs, no captures): Makeup Search and the Athena Private page; qwen4-35b-abliterated lives only here"]:::sleep
     end
 
     subgraph ATH["athena"]
@@ -176,6 +176,7 @@ flowchart LR
   %% ---------- Athena ----------
   athui --> core
   core --> gpproxyllm
+  core -->|Private page: own model, no logs| gpproxyconf
   core --> postgres
   core --> gpuctl
   core --> victoria

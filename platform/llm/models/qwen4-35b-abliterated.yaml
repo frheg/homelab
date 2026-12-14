@@ -1,0 +1,17 @@
+# Qwen4-35B-A3B with its refusals removed ("abliterated"), a community research release: SC117/Qwen4-35B-A3B-abliterated-Basalt,
+# the NVFP4 pack (Apache-2.0; needs Basalt 0.7.1+; same layout, size and engine as qwen4-35b, with the PLE table, vision
+# tower, MTP and DFlash 2 drafters inside), sha256 75c5399dafda59944137ffc470882b0e9fb006957697ee32deadefb84ed36edf
+# (the uploader's SHA256SUMS.txt). Its card measures refusals only: 4/40 with reasoning off, 0/40 with it high; no
+# quality comparison against the original, so treat answers with care.
+# PRIVATE ONLY: served by llm-confidential alone (no request captures, no stdout logs), never by llm, whose Activity page
+# and logs would keep the prompts. Calling it moves the GPU from llm, as for any confidential model.
+# Same flags as qwen4-35b (docs/llm-benchmarks-2026-12.md): 512k context, int8 KV, 8 GiB of experts in RAM.
+runtime: gpu
+params: 35 # total, in billions
+private-only: true
+description: "Private: qwen4-35b with refusals removed, 512k, Basalt; only on the confidential gateway (no logs kept)"
+ttl: 600
+cmd: >-
+  basalt serve /models/Qwen4-35B-A3B-abliterated-NVFP4.basalt --max-context 524288 --kv int8 --vision dynamic
+  --alias qwen4-35b-abliterated --resident-budget-gib 8 --max-running 4 --allowed-host '*'
+  --host 127.0.0.1 --port 9999

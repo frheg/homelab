@@ -159,3 +159,11 @@ page shows the result. The whole `platform-ui` namespace is labelled `gpu.kratos
 
 The panel also shows the card (VRAM, temperature, power, load) and the alerts firing now.
 Both come from the monitoring stack (docs/monitoring.md); if it is down the panel still works.
+
+## Private chats (Athena)
+
+`http://kratos/athena/#/private` (the lock in the menu): conversations that run on llm-confidential only (no request
+logs, no captures), remember nothing, may use only the file tools, the calculator and the clock, keep no text in the
+activity log and are deleted, with their files, after 24 hours without activity. Its model picker lists the confidential
+models: `qwen4-35b` and `qwen4-35b-abliterated` (refusals removed; served by llm-confidential only, never by llm).
+Opening one moves the GPU from llm to llm-confidential, so normal chats wait (503, retried) until the private one idles.
